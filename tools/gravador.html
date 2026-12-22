@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gravador do ChesSken</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--bg:#2b2926;--panel:#211f1d;--raise:#383532;--raise2:#4a4642;--ink:#f4f2ef;--soft:#b8b3ac;--go:#7fb24a;--deep:#4f7a2b;--rec:#f0604d}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:20px 16px 40px;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+button,select{font:inherit;color:inherit;border:0;border-radius:9px;background:var(--raise);min-height:44px;padding:0 16px;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.go{background:var(--go);color:#16210a;font-weight:700;box-shadow:inset 0 -4px 0 var(--deep);padding-bottom:4px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;align-content:start}
+ol button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:none}
+ol button[aria-current=true]{background:var(--raise)}ol small{color:var(--soft);font-size:14px;white-space:nowrap}
+ol .done small{color:#a5d474;font-weight:700}
+#card{background:var(--panel);border-radius:14px;padding:22px;display:grid;gap:16px;align-content:start}
+h2{margin:0;font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+#how{margin:0;font-size:18px;max-width:60ch}#status{margin:0;min-height:1.5em;font-weight:700;font-size:18px}
+#meter{height:22px;border-radius:6px;background:var(--bg);overflow:hidden;position:relative}
+#meter i{position:absolute;inset:0;background:linear-gradient(90deg,var(--go) 0 70%,#e8c53a 85%,var(--rec) 97%);clip-path:inset(0 100% 0 0)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#rec{min-height:60px;font-size:19px;font-weight:750;padding:0 28px;background:var(--rec);color:#240a06}#rec.on{background:var(--ink);color:#211f1d}
+#takes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.take{background:var(--raise);border-radius:10px;position:relative}
+.take .play{width:100%;background:none;padding:8px 10px;display:block;text-align:left;font-size:14px}
+.take svg{display:block;width:100%;height:44px;color:var(--go)}.take.bad svg{color:#e8c53a}
+.take .del{position:absolute;top:0;right:0;width:44px;min-height:44px;padding:0;background:none;color:var(--soft)}
+.tip{margin:0;color:var(--soft);font-size:15px;max-width:70ch}
+details{background:var(--panel);border-radius:14px;padding:12px 22px}summary{cursor:pointer;min-height:32px;font-weight:700}li{margin:4px 0}ol li{margin:0}
+#total{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+@media(min-width:760px){#cols{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Gravador do ChesSken</h1>
+    <div class="row"><label for="mic">Microfone</label><select id="mic"><option value="">Padrão do aparelho</option></select></div></header>
+  <details open id="prep"><summary>Antes de começar</summary><ul>
+    <li>Escolha um quarto silencioso, de preferência com cama ou cortina. Desligue ventilador e ar-condicionado.</li>
+    <li>Microfone a 15 ou 20 cm do tabuleiro, apoiado em algo macio, fora da mesa. Apontado para as casas, sem nada cobrindo.</li>
+    <li>Desligue a redução de ruído do microfone: ela abafa e corta a batida.</li>
+    <li>Peça já na mão antes de gravar. Espere 2 segundos entre uma batida e outra.</li></ul></details>
+  <div id="cols">
+    <ol id="list" aria-label="Sons para gravar"></ol>
+    <section id="card" aria-live="off">
+      <h2 id="name"></h2><p id="how"></p>
+      <div id="meter" aria-hidden="true"><i></i></div>
+      <p id="status" role="status"></p>
+      <div class="row"><button id="rec">Gravar</button><button id="next">Próximo som</button></div>
+      <p class="tip">Barra de espaço também grava e para. Clique numa batida para ouvir e apague as que não gostar.</p>
+      <div id="takes"></div>
+    </section>
+  </div>
+  <div id="total"><button class="go" id="save" disabled>Baixar pacote de sons</button><button id="wipe">Apagar tudo</button><span id="sum" class="tip"></span></div>
+</main>
+<script>
+{
+// id, nome, instrução, repetições, pausa que encerra uma batida (s), opcional
+const S=[
+ ['ambiente','Silêncio do quarto','Não faça nada por 5 segundos. Serve para eu limpar o ruído de fundo.',1,0],
+ ['peao','Lance com peão','Pouse um peão numa casa, como num lance normal.',8,.5],
+ ['peca','Lance com peça pesada','Pouse a dama, a torre ou o rei numa casa, com a força de sempre.',8,.5],
+ ['captura','Captura','Bata sua peça na peça do adversário e pouse no lugar dela, num gesto só.',8,1],
+ ['xeque','Xeque','Pouse a peça com mais firmeza, como quem anuncia xeque.',6,.5],
+ ['roque','Roque','Pouse o rei e, logo em seguida, a torre.',6,1.1],
+ ['promocao','Promoção','Tire o peão e pouse a dama no lugar.',5,1.1],
+ ['fim','Fim de jogo','Deite o rei no tabuleiro.',5,1.1],
+ ['arrastar','Arrastar (opcional)','Deslize a peça pela madeira de uma casa até outra, sem levantar.',5,.6,1],
+ ['arrumar','Arrumar as peças (opcional)','Pouse várias peças em sequência, como quem monta o tabuleiro.',3,1.2,1]];
+const $=i=>document.getElementById(i),takes=Object.fromEntries(S.map(s=>[s[0],[]]));
+let cur=0,ctx,stream,node,live=null,playing;
+
+// ---- guarda no navegador: dá para fechar e continuar depois ----
+const db=new Promise(r=>{try{const q=indexedDB.open('chessken-gravador',1);q.onupgradeneeded=()=>q.result.createObjectStore('t');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch{r(null)}});
+const keep=async id=>{const d=await db;try{d?.transaction('t','readwrite').objectStore('t').put(takes[id],id)}catch{}};
+const restore=async()=>{const d=await db;if(!d)return;for(const s of S)await new Promise(r=>{const q=d.transaction('t').objectStore('t').get(s[0]);q.onsuccess=()=>{if(q.result&&!takes[s[0]].length)takes[s[0]]=q.result;r()};q.onerror=r})};
+
+// ---- microfone ----
+async function openMic(){
+  const id=$('mic').value;
+  stream=await navigator.mediaDevices.getUserMedia({audio:{deviceId:id?{exact:id}:undefined,channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  ctx??=new AudioContext();await ctx.resume();
+  const src=ctx.createMediaStreamSource(stream);node=ctx.createScriptProcessor(1024,1,1);
+  node.onaudioprocess=e=>feed(e.inputBuffer.getChannelData(0));src.connect(node);node.connect(ctx.destination);
+  const list=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'&&d.deviceId);
+  const now=$('mic').value||stream.getAudioTracks()[0].getSettings().deviceId;
+  $('mic').replaceChildren(...list.map((d,i)=>new Option(d.label||'Microfone '+(i+1),d.deviceId)));if(now)$('mic').value=now;
+}
+function closeMic(){stream?.getTracks().forEach(t=>t.stop());node?.disconnect();stream=node=null;$('meter').firstChild.style.clipPath=''}
+const say=t=>$('status').textContent=t;
+
+async function start(){
+  if(live)return;
+  stopPlay();$('rec').disabled=true;say('Abrindo o microfone…');
+  live={buf:[],n:0,floor:0,thr:0,on:-1,last:0,got:0};
+  try{await openMic();live.rate=ctx.sampleRate;$('rec').classList.add('on');$('rec').textContent='Parar';say('Silêncio, medindo o quarto…');$('prep').open=false}
+  catch(e){live=null;closeMic();say(e.name==='NotFoundError'?'Nenhum microfone encontrado. Conecte o Boya e tente de novo.':e.name==='NotAllowedError'?'Microfone bloqueado. Clique no ícone ao lado do endereço do navegador, permita o microfone e clique em Gravar de novo.':'Não consegui abrir o microfone: '+e.message)}
+  $('rec').disabled=false;
+}
+function stop(msg){live=null;closeMic();$('rec').classList.remove('on');$('rec').textContent='Gravar';if(msg)say(msg);draw()}
+
+function feed(x){
+  if(!live)return;
+  const L=live,R=L.rate,s=S[cur],B=256;
+  let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));
+  $('meter').firstChild.style.clipPath=`inset(0 ${100-Math.max(0,Math.min(100,(20*Math.log10(pk+1e-6)+60)/60*100))}% 0 0)`;
+  const base=L.n;L.buf.push(x.slice());L.n+=x.length;
+  if(!s[4]){ // ambiente
+    if(L.n<R*.4)return;
+    const left=Math.ceil(5.4-L.n/R);say('Silêncio… '+left);
+    if(L.n>=R*5.4){add(slice(L,R*.4,L.n));stop('Pronto. Agora os lances.')}return}
+  // Meio segundo de silêncio define o que é ruído; os 0,15 s iniciais têm o clique do botão.
+  if(base<R*.65){if(base>R*.15)L.floor=Math.max(L.floor,pk);if(L.n>=R*.65){L.thr=Math.min(.25,Math.max(.012,L.floor*3));ask()}return}
+  for(let i=0;i<x.length;i+=B){
+    let p=0;for(let k=i;k<Math.min(i+B,x.length);k++)p=Math.max(p,Math.abs(x[k]));
+    const at=base+i;
+    if(p>L.thr){if(L.on<0){L.on=at;say('Ouvi…')}L.last=at}
+    else if(L.on>=0&&at-L.last>s[4]*R){
+      add(slice(L,L.on-R*.03,L.last+Math.min(.4,s[4])*R));L.on=-1;L.got++;
+      L.buf=[];L.n=0;L.skip=1;
+      if(L.got>=s[3]){stop('Completo! Ouça as batidas ou vá para o próximo.');return}
+      // recomeça a contagem do buffer já com o limiar medido
+      L.buf=[new Float32Array(Math.ceil(R*.65))];L.n=L.buf[0].length;ask();return}
+  }
+  if(L.on>=0&&L.n-L.on>R*6)stop('Som contínuo demais. Tem ruído no quarto? Tente de novo.');
+  else if(L.on<0&&L.n>R*20){L.buf=[new Float32Array(Math.ceil(R*.65)),...L.buf.slice(-20)];L.n=L.buf.reduce((a,b)=>a+b.length,0)}
+}
+const ask=()=>say(`Pode fazer o som: ${live.got+1} de ${S[cur][3]}`);
+function slice(L,a,b){a=Math.max(0,Math.round(a));b=Math.min(L.n,Math.round(b));const o=new Float32Array(b-a);let p=0;for(const c of L.buf){for(let i=Math.max(0,a-p);i<c.length&&p+i<b;i++)o[p+i-a]=c[i];p+=c.length}return o}
+function add(d){let pk=0;for(const v of d)pk=Math.max(pk,Math.abs(v));const id=S[cur][0];if(id==='ambiente')takes[id]=[];takes[id].push({d,rate:live.rate,pk});keep(id);draw()}
+
+// ---- ouvir ----
+function stopPlay(){try{playing?.stop()}catch{}playing=null}
+function play(t){stopPlay();ctx??=new AudioContext();ctx.resume();const b=ctx.createBuffer(1,t.d.length,t.rate);b.copyToChannel(t.d,0);playing=ctx.createBufferSource();playing.buffer=b;playing.connect(ctx.destination);playing.start()}
+
+// ---- tela ----
+function wave(d){const N=60,h=[];for(let i=0;i<N;i++){let p=0;for(let k=Math.floor(i*d.length/N);k<(i+1)*d.length/N;k++)p=Math.max(p,Math.abs(d[k]));h.push(p)}const m=Math.max(...h,.001);
+  return `<svg viewBox="0 0 60 20" preserveAspectRatio="none" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width=".7" d="${h.map((v,i)=>`M${i+.5} ${(10-v/m*9.5).toFixed(1)}V${(10+v/m*9.5+.2).toFixed(1)}`).join('')}"/></svg>`}
+function draw(){
+  const s=S[cur],T=takes[s[0]];
+  $('list').innerHTML=S.map((q,i)=>{const n=takes[q[0]].length;return `<li><button data-i="${i}" class="${n>=q[3]?'done':''}" aria-current="${i===cur}" ${live?'disabled':''}>${q[1]}<small>${n>=q[3]?'✓ ':''}${n} de ${q[3]}</small></button></li>`}).join('');
+  $('name').textContent=s[1];$('how').textContent=s[2]+(s[4]?` Repita ${s[3]} vezes.`:'');
+  const med=T.map(t=>t.pk).sort((a,b)=>a-b)[T.length>>1]||0;
+  $('takes').innerHTML=T.map((t,i)=>{const w=!s[4]?'':t.pk>.985?'estourou':t.pk<med*.3?'fraca, confira':t.pk<.03?'muito baixa':'';
+    return `<div class="take ${w?'bad':''}"><button class="play" data-p="${i}" aria-label="Ouvir ${i+1}">${i+1}${w?' · '+w:''}${wave(t.d)}</button><button class="del" data-d="${i}" aria-label="Apagar ${i+1}">✕</button></div>`}).join('');
+  const n=S.reduce((a,q)=>a+takes[q[0]].length,0),miss=S.filter(q=>!q[5]&&!takes[q[0]].length).length;
+  $('save').disabled=!n||!!live;$('wipe').hidden=!n;$('next').disabled=!!live||cur===S.length-1;$('mic').disabled=!!live;
+  $('sum').textContent=n?`${n} gravações`+(miss?`, ${miss===1?'falta 1 som':`faltam ${miss} sons`}`:'. Lista principal completa.'):'';
+}
+const pick=i=>{cur=i;stopPlay();say(takes[S[i][0]].length?'':'Clique em Gravar quando estiver pronto.');draw()};
+$('rec').onclick=()=>live?stop('Parado.'):start();
+$('next').onclick=()=>pick(cur+1);
+$('list').onclick=e=>{const b=e.target.closest('[data-i]');if(b&&!live)pick(+b.dataset.i)};
+$('takes').onclick=e=>{const b=e.target.closest('button');if(!b||live)return;const T=takes[S[cur][0]];if(b.dataset.p)play(T[b.dataset.p]);else{T.splice(b.dataset.d,1);keep(S[cur][0]);draw()}};
+let sure=0;$('wipe').onclick=()=>{if(live)return;if(!sure){$('wipe').textContent='Clique de novo para apagar';sure=setTimeout(()=>{sure=0;$('wipe').textContent='Apagar tudo'},3000);return}clearTimeout(sure);sure=0;$('wipe').textContent='Apagar tudo';for(const s of S){takes[s[0]]=[];keep(s[0])}pick(0)};
+addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat&&!/SELECT|SUMMARY/.test(e.target.tagName)){e.preventDefault();$('rec').click()}});
+addEventListener('keyup',e=>{if(e.code==='Space'&&e.target.tagName==='BUTTON')e.preventDefault()});
+
+// ---- WAV de 24 bits + ZIP sem compressão ----
+function wav({d,rate}){const n=d.length*3,b=new Uint8Array(44+n+n%2),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+  w(0,'RIFF');v.setUint32(4,b.length-8,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*3,true);v.setUint16(32,3,true);v.setUint16(34,24,true);w(36,'data');v.setUint32(40,n,true);
+  for(let i=0;i<d.length;i++){const s=Math.round(Math.max(-1,Math.min(1,d[i]))*8388607),o=44+i*3;b[o]=s;b[o+1]=s>>8;b[o+2]=s>>16}return b}
+const crcT=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^n>>>1:n>>>1;return n>>>0});
+const crc=b=>{let c=~0;for(const x of b)c=crcT[(c^x)&255]^c>>>8;return~c>>>0};
+function zip(files){const out=[],dir=[];let off=0;for(const [name,b] of files){const nm=new TextEncoder().encode(name),c=crc(b);
+  const head=(sig,ex)=>{const h=new DataView(new ArrayBuffer(ex?46:30));let o=0;const u4=x=>{h.setUint32(o,x,true);o+=4},u2=x=>{h.setUint16(o,x,true);o+=2};u4(sig);if(ex)u2(20);u2(20);u2(0);u2(0);u2(0);u2(33);u4(c);u4(b.length);u4(b.length);u2(nm.length);u2(0);if(ex){u2(0);u2(0);u2(0);u4(0);u4(off)}return h};
+  dir.push(head(0x02014b50,1),nm);out.push(head(0x04034b50),nm,b);off+=30+nm.length+b.length}
+  const size=dir.reduce((a,x)=>a+x.byteLength,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,size,true);e.setUint32(16,off,true);
+  return new Blob([...out,...dir,e],{type:'application/zip'})}
+$('save').onclick=()=>{
+  const files=S.flatMap(s=>takes[s[0]].map((t,i)=>[`${s[0]}-${String(i+1).padStart(2,'0')}.wav`,wav(t)]));
+  const a=document.createElement('a');a.href=URL.createObjectURL(zip(files));a.download='sons-chessken.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+  say('Pacote salvo na pasta Downloads. Envie o sons-chessken.zip na conversa.')};
+
+draw();say('Clique em Gravar quando estiver pronto.');
+restore().then(()=>{if(!live)draw()});
+}
+</script>
+</body>
+</html>

@@ -22,3 +22,5 @@ App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem 
 Créditos das peças: `chessken` adaptado de RhosGFX (CC0), com dama própria; `papercut` de Nikolay Anzarov (CC BY 4.0, filtro removido);
 `cburnett` de Colin M.L. Burnett (BSD); `chessnut` de Alexis Luengas (Apache 2.0).
 Sons de madeira: Impact Sounds, de Kenney (CC0).
+
+`tools/gravador.html`: gravador guiado (PC) para criar sons a partir de um tabuleiro real. Abra com duplo clique.
