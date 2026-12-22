@@ -94,6 +94,8 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   const s = await open({ viewport: { width: 1280, height: 800 } });
   await s.dragSq('d2', 'd4');
   await s.click('[data-do=settings]'); await s.click('[data-do=studio]');
+  for (const [e, n] of [['Peão', 3], ['Peça', 4], ['Captura', 2], ['Xeque', 1], ['Roque', 2], ['Promoção', 1], ['Mate', 3], ['Inválido', 2], ['Novo jogo', 1]]) { await s.click(`.events button:text-is("${e}")`); assert.equal(await s.locator('.take input:checked').count(), n, e); } // cada gravação padrão existe
+  await s.click('.events button:text-is("Peão")'); await s.waitForTimeout(200);
   const on = () => s.textContent('.events .on'), choices = () => s.evaluate(() => JSON.parse(localStorage['chessken.sons'] ?? '{}'));
   await s.dragSq('e2', 'e4'); assert.equal(await on(), 'Peão'); assert.equal(await s.locator('.take.now').count(), 1);
   await s.dragSq('b8', 'c6'); assert.equal(await on(), 'Peça'); await s.shot('estudio'); // acompanha o lance
@@ -108,9 +110,9 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   await s.locator('#vol').fill('0.5'); assert.equal((await choices()).peao.volume, .5);
   await s.click('[data-act=export]'); assert.match(await s.inputValue('#studio textarea'), /meu-peao-3/); await s.shot('estudio-copiar');
   await s.click('[data-act=reset]'); assert.equal((await choices()).peao, undefined);
-  await s.locator('[data-take=meu-peao-1] input').click(); assert.equal((await choices()).peao.takes.length, 6);
+  await s.locator('[data-take=meu-peao-1] input').click(); assert.deepEqual((await choices()).peao.takes, ['meu-peao-2', 'meu-peao-4']);
   await s.click('[data-act=close]'); assert.equal(await s.sans(), 'd4'); assert.equal((await s.placed()).split(' ').length, 32);
-  await s.reload(); assert.equal(await s.sans(), 'd4'); assert.equal((await choices()).peao.takes.length, 6); // partida e escolhas mantidas
+  await s.reload(); assert.equal(await s.sans(), 'd4'); assert.equal((await choices()).peao.takes.length, 2); // partida e escolhas mantidas
   await s.setViewportSize({ width: 393, height: 759 }); await s.click('[data-do=settings]'); assert(!await s.locator('[data-do=studio]').isVisible());
   assert.deepEqual(s.errors, []); ok('escolher sons lance a lance');
   };

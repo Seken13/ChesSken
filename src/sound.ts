@@ -109,7 +109,7 @@ function playWood(s: Sound) {
 }
 
 // ---------- meu tabuleiro ----------
-/** Cada situação do jogo e o grupo de gravações que ela usa de fábrica. */
+/** Cada situação do jogo e o grupo com as gravações feitas para ela. */
 export const EVENTS = [
   { id: 'peao', name: 'Peão' }, { id: 'peca', name: 'Peça' }, { id: 'captura', name: 'Captura' },
   { id: 'xeque', name: 'Xeque' }, { id: 'roque', name: 'Roque' }, { id: 'promocao', name: 'Promoção' },
@@ -126,10 +126,22 @@ const SYNTH: Record<EventId, Sound> = { peao: 'move', peca: 'move', captura: 'ca
 /** Escolhas do jogador: gravações que se alternam (vazio = sem som) e volume. */
 export interface Choice { takes: string[]; volume: number }
 export type Choices = Partial<Record<EventId, Choice>>;
+/** Padrão do app: a seleção feita de ouvido no modo "Escolher sons". */
+const DEFAULTS: Record<EventId, Choice> = {
+  peao: { takes: ['meu-peao-1', 'meu-peao-2', 'meu-peao-4'], volume: 1 },
+  peca: { takes: ['meu-peca-1', 'meu-peca-3', 'meu-peca-4', 'meu-peca-8'], volume: 1 },
+  captura: { takes: ['meu-captura-4', 'meu-captura-5'], volume: 1 },
+  xeque: { takes: ['meu-xeque-3'], volume: 1.2 },
+  roque: { takes: ['meu-roque-4', 'meu-roque-5'], volume: 1.1 },
+  promocao: { takes: ['meu-promocao-3'], volume: 1 },
+  fim: { takes: ['meu-fim-1', 'meu-fim-2', 'meu-fim-3'], volume: 1 },
+  arrastar: { takes: ['meu-arrastar-1', 'meu-arrastar-2'], volume: 1 },
+  arrumar: { takes: ['meu-arrumar-3'], volume: 1 },
+};
 export const mine = { choices: {} as Choices, onPlay: undefined as ((e: EventId, take: string) => void) | undefined };
 
 export const takesOf = (group: string) => Object.keys(files).filter((k) => k.startsWith(`./sounds/${group}-`)).map((k) => k.slice(9, -4));
-export const choiceOf = (e: EventId): Choice => mine.choices[e] ?? { takes: takesOf(`meu-${e}`), volume: 1 };
+export const choiceOf = (e: EventId): Choice => mine.choices[e] ?? DEFAULTS[e];
 
 /** Toca uma gravação específica pelo nome, por exemplo "meu-peao-3". */
 export function playTake(id: string, e: EventId, volume = 1, at = 0) {
