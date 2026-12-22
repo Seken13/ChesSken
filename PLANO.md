@@ -1,0 +1,32 @@
+# Plano do ChesSken
+
+**Prioridade:** a experiência de uso vem antes de tudo. Tudo funciona offline. PC primeiro, iPhone instalado no fim.
+
+**Rotina diária que o app apoia:** aberturas primeiro, depois no mínimo 20 problemas de tática. Todo dia.
+
+## 1. Tabuleiro (pronto)
+Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
+
+## 2. Aberturas (primeira versão pronta)
+- [x] Repertórios prontos com explicações, conferidos com motor
+- [x] Aprender com setas, depois de memória; revisão espaçada (1, 3, 7, 14, 30, 60, 120 dias)
+- [x] Linhas próprias pelo tabuleiro, busca por nome, nome da abertura na partida
+- [x] Tempo por lance e lance mais lento
+- [ ] Ajustar os repertórios ao que o jogador realmente usa
+- [ ] Importar linhas de PGN com variações
+
+## 3. Táticas
+- Problemas da base aberta do Lichess (CC0), offline, com temas em português (peça pendurada, garfo, cravada...)
+- Meta diária de 20, com sequência de dias
+- Rating próprio, começando perto de 1215 (Chess Tempo, blitz fácil)
+- **Acerto é acerto, mesmo lento.** O tempo não tira ponto: aparece à parte, comparado com o esperado, para mostrar onde está lento
+- Os erros voltam em outros dias
+
+## 4. Jogar contra o computador
+Níveis de força, relógio, pré-lances. Avaliar a licença do motor (Stockfish é GPL).
+
+## 5. Análise
+Importar partidas do chess.com e do Lichess, apontar erros, ligar a partida ao repertório.
+
+## 6. Instalação e sincronização
+Programa para PC, app no iPhone, progresso igual nos dois.

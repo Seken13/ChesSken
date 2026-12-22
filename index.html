@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ChesSken</title>
-<meta name="claude:search" content="Tabuleiro de xadrez para dois jogadores no mesmo aparelho. Arraste ou toque nas peças, volte pela lista de lances, desenhe setas e troque o tabuleiro e o conjunto de peças. Visual escuro com tabuleiro verde, no estilo dos grandes sites de xadrez. Também: chess board, jogo de xadrez.">
+<meta name="claude:search" content="Tabuleiro de xadrez para dois jogadores no mesmo aparelho e treino de aberturas com repetição espaçada. Arraste ou toque nas peças, volte pela lista de lances, desenhe setas e troque o tabuleiro e o conjunto de peças. Visual escuro com tabuleiro de madeira, no estilo dos grandes sites de xadrez. Também: chess board, jogo de xadrez.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2b2926">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,7 +16,8 @@
 <body>
 <div id="app">
   <header>
-    <h1><i class="logo wn"></i>ChesSken</h1>
+    <h1><i class="logo wn"></i><span>ChesSken</span></h1>
+    <div id="tabs" role="group" aria-label="Seções"><button data-tab="board" aria-pressed="true">Tabuleiro</button><button data-tab="openings" aria-pressed="false">Aberturas</button></div>
     <div class="bar">
       <button class="icon pc" data-do="layout" aria-label="Tabuleiro ampliado, lances à esquerda" title="Tabuleiro ampliado (A)"></button>
       <button class="icon pc" data-do="focus" aria-label="Modo foco em tela cheia" title="Modo foco (T)"></button>
@@ -39,6 +40,7 @@
   </main>
 
   <section id="panel" aria-label="Partida">
+    <p id="opening"></p>
     <ol id="moves"></ol>
     <p id="empty">Os lances aparecem aqui. <br>As brancas começam.</p>
     <nav id="steps" aria-label="Navegar pelos lances">
@@ -48,6 +50,7 @@
       <button data-do="last" aria-label="Último lance"></button>
     </nav>
     <div id="studio" hidden></div>
+    <div id="openings" hidden></div>
     <div id="tools">
       <button data-do="new"><span>Novo jogo</span></button>
       <button data-do="undo"><span>Desfazer</span></button>
@@ -75,7 +78,7 @@
   <div id="switches"></div>
   <button class="secondary" data-do="pgn">Copiar PGN da partida</button>
   <p class="tip">No PC: setas ← → navegam pelos lances, F vira o tabuleiro, A amplia, T entra no modo foco e o botão direito desenha setas (com Shift, Ctrl ou Alt muda a cor).</p>
-  <details><summary>Créditos</summary><p>Peças ChesSken: adaptadas de RhosGFX (CC0), com dama própria. Papel: Nikolay Anzarov (CC BY 4.0, sem o filtro original). Clássica: Colin M.L. Burnett (BSD). Torneio: Alexis Luengas (Apache 2.0). Meu tabuleiro: gravações próprias. Outras madeiras: Kenney (CC0). Regras: chess.js (BSD). Fonte: Figtree (OFL).</p></details>
+  <details><summary>Créditos</summary><p>Peças ChesSken: adaptadas de RhosGFX (CC0), com dama própria. Papel: Nikolay Anzarov (CC BY 4.0, sem o filtro original). Clássica: Colin M.L. Burnett (BSD). Torneio: Alexis Luengas (Apache 2.0). Meu tabuleiro: gravações próprias. Outras madeiras: Kenney (CC0). Nomes das aberturas: Lichess (CC0). Regras: chess.js (BSD). Fonte: Figtree (OFL).</p></details>
 </dialog>
 
 <div id="toast" role="status" hidden><span></span><button>Desfazer</button></div>

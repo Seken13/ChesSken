@@ -1,0 +1,51 @@
+# italiana | w | Abertura Italiana | Desenvolvimento rápido e pressão em f7. Ótima base contra 1...e5.
+Giuoco Pianissimo: e4 e5 Nf3 {Ataca o peão de e5 e desenvolve.} Nc6 Bc4 {O bispo mira f7, o ponto mais fraco das pretas.} Bc5 c3 {Prepara d4 para tomar o centro.} Nf6 d3 {Sem pressa: protege e4 e abre o bispo de c1.} d6 O-O O-O Re1 {Reforça e4 e libera f1 para o cavalo.} a6 Bb3 {Recua antes de ser atacado por ...Na5 ou ...b5.} Ba7 h3 {Evita a cravada ...Bg4.} h6 Nbd2 {Rumo a f1 e g3, perto do rei adversário.}
+Dois Cavalos tranquilo: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 {Defende e4 e evita as complicações de Ng5.} Be7 O-O O-O Re1 d6 a4 {Ganha espaço e abre a2 para o bispo.} Na5 Ba2 {Guarda o bispo na diagonal boa.} c5 c3 {Tira a casa d4 do cavalo e prepara d4.}
+Punindo ...d5 cedo: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 d5 exd5 {Aceite a troca: o cavalo de d5 fica exposto.} Nxd5 Qb3 {Ataque duplo em d5 e f7.} Nb6 Bxf7+ {Ganha um peão e tira o roque das pretas.}
+Contra a Philidor: e4 e5 Nf3 d6 d4 {Aproveite o jogo passivo e tome o centro.} exd4 Nxd4 Nf6 Nc3 {Defende e4 desenvolvendo.} Be7 Be2 O-O O-O
+Contra a Petroff: e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 {Nunca Nxf7 aqui: volte com calma.} Nxe4 d4 {Agora o centro é seu e o cavalo de e4 é alvo.} d5 Bd3 Nc6 O-O Be7 c4 {Ataca a base do cavalo.}
+Contra ...h6: e4 e5 Nf3 Nc6 Bc4 h6 d4 {...h6 perdeu tempo: abra o centro.} exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 {Troca para livrar e4 da pressão.} bxc6 O-O {Rei seguro primeiro; o peão de e4 está bem compensado.}
+Contra o truque ...Nd4: e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 {Não tome em e5: Qg5 seria a armadilha.} exd4 O-O {Você já está mais desenvolvido.} d6 c3 {Ataca o peão avançado e abre linhas.} dxc3 Nxc3 Nf6 Qb3 {Mira f7 e b7 ao mesmo tempo.}
+
+# londres | w | Sistema Londres | O mesmo esquema contra quase tudo: d4, Bf4, e3, c3. Pouca teoria.
+Linha principal: d4 d5 Bf4 {O bispo sai antes de fechar com e3.} Nf6 e3 c5 c3 {Triângulo sólido c3, d4 e e3.} Nc6 Nd2 e6 Ngf3 Bd6 Bg3 {Se trocar em g3, a torre ganha a coluna h.} O-O Bd3 {Mira h7.} b6 Ne5 {A casa sonhada do Londres.}
+Contra ...Qb6: d4 d5 Bf4 Nf6 e3 c5 c3 Qb6 Qb3 {Responda dama com dama: protege b2.} c4 Qc2 {A dama ameaça a diagonal até h7.} Nc6 Nd2 {Prepara e4.}
+Contra ...Bf5: d4 d5 Bf4 Bf5 e3 e6 c4 {Sem o bispo em c8, b7 fica fraco: ataque o centro.} Nf6 Nc3 c6 Qb3 {Pressiona b7.} Qb6 c5 {Ganha espaço com tempo na dama.} Qxb3 axb3 {A coluna a aberta vale mais que o peão dobrado.}
+Contra a Índia do Rei: d4 Nf6 Bf4 g6 e3 Bg7 Nf3 O-O Be2 d6 h3 {Dá a casa h2 ao bispo se vier ...Nh5.} c5 c3 b6 O-O {Posição sólida, com jogo no centro e na ala da dama.}
+Contra ...b6: d4 Nf6 Bf4 e6 e3 b6 Nf3 Bb7 Nbd2 Be7 Bd3 {Controla e4 contra o bispo de b7.} O-O h3 d6 O-O
+Contra ...Nh5: d4 d5 Bf4 Nf6 e3 e6 Nf3 Nh5 Bg5 {Não entregue o bispo de graça.} Be7 Bxe7 Qxe7 c4 {O cavalo em h5 está longe: ataque o centro.} O-O Nc3
+
+# gambitodama | w | Gambito da Dama | Oferece c4 para dominar o centro. Clássico e posicional.
+Recusado, variante das trocas: d4 d5 c4 {Troca um peão lateral pelo central.} e6 Nc3 Nf6 cxd5 {Define a estrutura e libera seu jogo.} exd5 Bg5 {Crava o cavalo que defende d5.} Be7 e3 O-O Bd3 {Bispo ativo mirando h7.} Nbd7 Qc2 {Reforça a mira em h7 e controla a coluna c.} Re8 Nge2 {Deixa f3 livre para um futuro f3 e e4.} Nf8 O-O
+Aceito: d4 d5 c4 dxc4 e3 {Abre o bispo: o peão de c4 volta.} Nf6 Bxc4 e6 Nf3 c5 O-O a6 dxc5 {Simplifica com vantagem de desenvolvimento.} Qxd1 Rxd1 Bxc5
+Aceito e segurando com ...b5: d4 d5 c4 dxc4 e3 b5 a4 {Mina a corrente de peões.} c6 axb5 cxb5 Qf3 {Ataca a torre de a8. Golpe que se repete muito.}
+Eslava: d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 {Impede ...b5.} Bf5 e3 e6 Bxc4 {Peão recuperado.} Bb4 O-O O-O Qe2 {Prepara e4.}
+Semieslava: d4 d5 c4 c6 Nf3 Nf6 Nc3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 {O bispo volta para ajudar e4.}
+Contragambito Albin: d4 d5 c4 e5 dxe5 d4 Nf3 {Não jogue e3: ...Bb4+ complica.} Nc6 g3 {O bispo em g2 pressiona a diagonal longa.} Be6 Nbd2 Qd7 Bg2
+Tarrasch: d4 d5 c4 e6 Nc3 c5 cxd5 {Deixa as pretas com peão isolado em d5.} exd5 Nf3 Nc6 g3 {O bispo em g2 vai atacar d5.} Nf6 Bg2 Be7 O-O O-O Bg5 {Tira o defensor de d5.}
+
+# carokann | b | Defesa Caro-Kann | Sólida contra 1.e4, com o bispo de c8 saindo ativo.
+Clássica: e4 c6 {Prepara ...d5 com apoio de peão.} d4 d5 Nc3 dxe4 Nxe4 Bf5 {A ideia da Caro-Kann: bispo fora antes de ...e6.} Ng3 Bg6 h4 h6 {Dá uma casa de fuga ao bispo.} Nf3 Nd7 {Impede Ne5.} h5 Bh7 Bd3 Bxd3 Qxd3 e6 {Estrutura firme, sem peças ruins.}
+Avanço: e4 c6 d4 d5 e5 Bf5 {O bispo sai antes de fechar a diagonal.} Nf3 e6 Be2 Nd7 O-O Ne7 {Deixa f5 e g6 cobertos e prepara ...c5.} Nbd2 h6 {Garante o retiro do bispo em h7.}
+Avanço com h4: e4 c6 d4 d5 e5 Bf5 h4 h5 {Impede g4 e h5.} Bd3 Bxd3 Qxd3 e6 {Trocar os bispos de casas claras é bom para as pretas.}
+Trocas: e4 c6 d4 d5 exd5 cxd5 Bd3 Nc6 c3 Nf6 Bf4 Bg4 {Bispo ativo antes de ...e6.} Qb3 Qd7 {Defende b7 com simplicidade.} Nd2 e6 Ngf3 Bxf3 Nxf3 Bd6 {Troca o melhor bispo das brancas.}
+Ataque Panov: e4 c6 d4 d5 exd5 cxd5 c4 Nf6 Nc3 e6 Nf3 Bb4 {Crava e aumenta a pressão em d5.} cxd5 Nxd5 {Bloqueia o peão isolado.} Bd2 Nc6 Bd3 Be7 {Recuo sólido, com o rei prestes a rocar.} O-O O-O
+Dois Cavalos: e4 c6 Nf3 d5 Nc3 Bg4 {Aqui g4 é a melhor casa do bispo.} h3 Bxf3 Qxf3 e6 {Tudo nas casas claras, sem fraquezas.} d4 Nf6 Bd3 dxe4 Nxe4 Nxe4 Qxe4 Nd7
+
+# aberta | b | 1...e5 contra 1.e4 | Resposta clássica e direta: ocupa o centro e desenvolve.
+Contra a Italiana: e4 e5 Nf3 Nc6 {Defende e5 desenvolvendo.} Bc4 Bc5 c3 Nf6 {Contra-ataca e4 na hora.} d3 d6 O-O O-O Re1 a6 {Abre a7 para o bispo.} Nbd2 Ba7 {O bispo fica seguro na melhor diagonal.}
+Contra a Espanhola: e4 e5 Nf3 Nc6 Bb5 a6 {Pergunta ao bispo: troca ou recua?} Ba4 Nf6 O-O Be7 Re1 b5 {Agora e5 estava ameaçado de verdade.} Bb3 d6 c3 O-O h3 Na5 {Caça o bispo e abre caminho para ...c5.} Bc2 c5 d4 Qc7 {Defende e5 e apoia a ala da dama.}
+Espanhola das trocas: e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 {Tome com o peão de d: abre a dama e o bispo.} O-O f6 {Protege e5 com firmeza.} d4 exd4 Nxd4 c5 {Expulsa o cavalo do centro.} Nb3 Qxd1 Rxd1 Bg4 f3 Be6 {Par de bispos no final.}
+Contra a Escocesa: e4 e5 Nf3 Nc6 d4 exd4 Nxd4 Nf6 {Desenvolve atacando e4.} Nxc6 bxc6 e5 Qe7 {Crava o peão de e5 contra o rei.} Qe2 Nd5 c4 Ba6 {Crava o peão de c4 contra a dama.}
+Contra o Gambito do Rei: e4 e5 f4 exf4 Nf3 d5 {Devolve o peão para abrir suas peças.} exd5 Nf6 Bc4 Nxd5 O-O Be7 {Roque a caminho e jogo igual.}
+Contra a Vienense: e4 e5 Nc3 Nf6 f4 d5 {Resposta no centro. Não tome em f4.} fxe5 Nxe4 Nf3 Be7 d4 O-O Bd3 f5 {Apoia o cavalo de e4.}
+Contra o mate do pastor: e4 e5 Qh5 Nc6 {Defende e5 e já desenvolve.} Bc4 g6 {Bloqueia f7 e expulsa a dama.} Qf3 Nf6 {Bloqueia de novo, agora desenvolvendo.} Ne2 Bg7 d3 d6 {A dama branca saiu cedo e você ganhou tempo.}
+Quatro Cavalos: e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 {Simetria segura.} O-O O-O d3 d6
+
+# recusado | b | Gambito da Dama Recusado | Sólido contra 1.d4: segura d5 e desenvolve com calma.
+Linha principal: d4 d5 c4 e6 {Mantém o peão em d5.} Nc3 Nf6 Bg5 Be7 {Sai da cravada.} e3 O-O Nf3 h6 {Pergunta ao bispo antes de seguir.} Bh4 b6 {Prepara ...Bb7, resolvendo o bispo de c8.} Bd3 Bb7 O-O Nbd7
+Variante das trocas: d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 {O bispo de c8 fica livre.} Bg5 c6 {Reforça d5.} e3 Be7 Bd3 Nbd7 Qc2 O-O Nf3 Re8 O-O Nf8 {Defende h7 e pode ir a e6 ou g6.}
+Com Bf4: d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3 c5 {Golpe no centro no momento certo.} dxc5 Bxc5 {Bispo ativo e peças livres.}
+Contra o Londres: d4 d5 Bf4 Nf6 e3 c5 {Ataque o centro cedo contra o Londres.} c3 Nc6 Nd2 e6 Ngf3 Bd6 {Propõe trocar o melhor bispo das brancas.} Bg3 O-O Bd3 b6 {O outro bispo vai para b7.}
+Contra a Catalã: d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O dxc4 {Tome quando recuperar custa tempo às brancas.} Qc2 a6 {Prepara ...b5 com tempo.} Qxc4 b5 Qc2 Bb7 {Neutraliza o bispo de g2.}
+Contra o Colle: d4 d5 Nf3 Nf6 e3 e6 Bd3 c5 c3 Nc6 Nbd2 Bd6 O-O O-O dxc5 Bxc5 e4 Qc7 {Controla e5 e deixa a torre entrar no jogo.}

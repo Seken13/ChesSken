@@ -140,6 +140,59 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   await s.setViewportSize({ width: 393, height: 759 }); assert.equal(await size(), 392); assert(!await s.locator('[data-do=focus]').isVisible());
   assert.deepEqual(s.errors, []); ok('tabuleiro ampliado e modo foco');
   };
+  const aberturas = async () => {
+  const { Chess } = require('chess.js');
+  const s = await open({ viewport: { width: 1280, height: 800 } });
+  await s.dragSq('d2', 'd4'); await s.dragSq('g8', 'f6'); assert.match(await s.textContent('#opening'), /Índia/); // nome da abertura na partida
+  await s.click('[data-tab=openings]'); await s.shot('ab-inicio');
+  const data = () => s.evaluate(() => JSON.parse(localStorage['chessken.aberturas'])), op = (k) => s.locator(`#openings [data-op=${k}]`).first();
+  const fenOf = async () => (await s.locator('#moves [data-ply]').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label'))));
+  // Joga a linha pelo tabuleiro de verdade, com as casas do lance certo.
+  const playLine = async (moves, color, from = 0, bad) => {
+    const g = new Chess(); let missed = false;
+    for (const [i, san] of moves.entries()) {
+      const m = g.move(san); if ((i % 2 ? 'b' : 'w') !== color || i < from) continue;
+      await s.waitForFunction((n) => document.querySelectorAll('#moves [data-ply]').length === n, i); await s.waitForTimeout(190);
+      if (bad && !missed) { missed = true; await bad(); }
+      await s.dragOp(m.from, m.to, color);
+    } };
+  s.dragOp = async (a, z, color) => { const r = await s.locator('#board').boundingBox(), xy = (q) => { let x = q.charCodeAt(0) - 97, y = 8 - q[1]; if (color === 'b') { x = 7 - x; y = 7 - y; } return [r.x + (x + .5) * r.width / 8, r.y + (y + .5) * r.height / 8]; };
+    await s.mouse.move(...xy(a)); await s.mouse.down(); await s.mouse.move(...xy(z), { steps: 3 }); await s.mouse.up(); };
+  await s.click('[data-op=preview][data-arg=italiana]'); await s.shot('ab-repertorio'); await op('add').click(); assert.deepEqual((await data()).active, ['italiana']);
+  const L1 = 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3 h6 Nbd2'.split(' ');
+  await op('learn').click(); await s.waitForTimeout(500); assert.equal(await s.locator('.marks path').count(), 1); await s.shot('ab-aprender'); // seta do lance
+  await playLine(L1, 'w', 0, async () => { await s.dragOp('d2', 'd4', 'w'); assert.equal((await fenOf()).length, 0); }); // lance errado volta
+  await op('next').click(); await s.waitForTimeout(500); assert.equal(await s.locator('.marks path').count(), 0);
+  await playLine(L1, 'w'); assert.match(await s.textContent('.op-say'), /Linha perfeita/); await s.shot('ab-perfeita');
+  await op('next').click(); assert.match(await s.textContent('.op-today'), /100%/); await s.shot('ab-resultado');
+  let k = 'w:' + L1.join(' '), d = await data(); const T = d.days[0]; assert.deepEqual(d.progress[k], { level: 1, due: T + 1, seen: 1, missed: 0 });
+  // No dia marcado a linha volta; errar zera o nível e repete no fim do treino.
+  await s.evaluate(([k, T]) => { const d = JSON.parse(localStorage['chessken.aberturas']); d.progress[k] = { level: 3, due: T, seen: 4, missed: 0 }; localStorage['chessken.aberturas'] = JSON.stringify(d); }, [k, T]);
+  await s.reload(); assert(await s.locator('.op-today').isVisible()); assert.match(await s.textContent('.op-today'), /1 linha para revisar/); await op('review').click();
+  await playLine(L1, 'w', 0, async () => { await s.dragOp('d2', 'd4', 'w'); assert.match(await s.textContent('.op-say'), /Não é esse/); await s.waitForTimeout(190); await s.dragOp('d2', 'd4', 'w'); assert.equal(await s.locator('.marks path').count(), 1); });
+  assert.deepEqual((await data()).progress[k], { level: 1, due: T + 1, seen: 5, missed: 1 }); await op('next').click();
+  await playLine(L1, 'w'); assert.equal((await data()).progress[k].seen, 5); await op('next').click(); await op('home').click();
+  // Pretas: tabuleiro virado e as brancas começam sozinhas.
+  await s.click('[data-op=preview][data-arg=carokann]'); await op('add').click(); await op('learn').click(); await s.waitForTimeout(700); assert.deepEqual(await fenOf(), ['e4']);
+  await s.dragOp('c7', 'c6', 'b'); await s.waitForFunction(() => document.querySelectorAll('#moves [data-ply]').length === 3); await s.shot('ab-pretas'); await op('quit').click();
+  await s.locator('.op-row[data-op=line]').first().click(); await s.keyboard.press('ArrowRight'); await s.keyboard.press('ArrowRight'); assert.match(await s.textContent('.op-say'), /apoio de peão/); assert.match(await s.textContent('.op-say'), /1…c6/); await op('rep').click(); await op('home').click();
+  await s.click('[data-op=preview][data-arg=londres]'); assert.match(await s.textContent('#openings'), /Contra \.\.\.Db6/); await op('home').click(); // notação também nos textos
+  // Biblioteca e linha própria, com aviso de conflito.
+  await s.fill('#op-q', 'siciliana najdorf'); assert((await s.locator('[data-op=found]').count()) > 5); await s.shot('ab-busca'); await s.locator('[data-op=found]').first().click(); await s.locator('[data-op=go][data-arg=b]').click();
+  assert.match(await s.textContent('.op-say'), /Atenção/); await op('save').click(); assert.equal((await data()).own[0].lines.length, 1); await op('home').click();
+  // Levar o progresso
+  const copy = await s.evaluate(() => { document.querySelector('#op-backup').open = true; return document.querySelector('#op-data').value; });
+  await s.fill('#op-data', '{"active":1}'); await op('restore').click(); assert.match(await op('restore').textContent(), /inválido/); await s.fill('#op-data', copy); await op('restore').click(); assert.equal((await data()).own.length, 1);
+  await s.click('[data-tab=board]'); assert.equal(await s.sans(), 'd4 Nf6'); assert.equal((await fenOf()).length, 2); // a partida continua lá
+  await s.dragSq('c2', 'c4'); assert.equal(await s.sans(), 'd4 Nf6 c4');
+  assert.deepEqual(s.errors, []); ok('aberturas: aprender, revisar, errar, criar linha');
+  };
+  const aberturasFone = async () => {
+  const s = await open(i16); await s.locator('[data-tab=openings]').tap(); await s.locator('[data-arg=londres]').tap(); await s.locator('[data-op=add]').tap(); await s.shot('ab-fone-lista'); await s.locator('[data-op=learn]').tap(); await s.waitForTimeout(500);
+  const r = await s.locator('#board').boundingBox(), o = await s.locator('#openings').boundingBox(); assert.equal(r.width, 392); assert(o.y >= r.y + r.height, 'painel sobre o tabuleiro'); assert(o.y + o.height <= 760); await s.setViewportSize({ width: 393, height: 660 }); assert.equal((await s.locator('#board').boundingBox()).width, 392, 'Safari com barras');
+  await s.tapSq('d2'); await s.tapSq('d4'); await s.waitForFunction(() => document.querySelectorAll('#moves [data-ply]').length === 2); await s.shot('ab-fone'); assert.equal(await s.evaluate(() => document.documentElement.scrollWidth), 393);
+  assert.deepEqual(s.errors, []); ok('aberturas no celular');
+  };
   // Toque de verdade (dedo arrastando) via CDP
   const dedo = async () => {
   const t = await open(i16); assert.equal((await t.locator('#board').boundingBox()).width, 392); await t.shot('fone-inicio'); // antes do 1º lance
@@ -154,6 +207,6 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   for (const [n, w, h] of [['deitado', 852, 393], ['painel', 700, 800], ['tablet', 1024, 700]]) { await t.setViewportSize({ width: w, height: h }); await t.shot(n); }
 
   };
-  await Promise.all([pc(), mate(), toque(), dedo(), som(), estudio(), modos()]);
+  await Promise.all([pc(), mate(), toque(), dedo(), som(), estudio(), modos(), aberturas(), aberturasFone()]);
   await b.close(); console.log('todos passaram');
 })().catch((e) => { console.error(e); process.exit(1); });

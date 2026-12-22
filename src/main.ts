@@ -1,10 +1,12 @@
 import '@fontsource-variable/figtree/wght.css';
 import './style.css';
-import type { Move, Square } from 'chess.js';
+import { DEFAULT_POSITION, type Move, type Square } from 'chess.js';
 import { Board, type Dest } from './board';
 import { Game, parseFen, type Saved } from './game';
 import { applyPieceSet, pieceUrl, PIECE_SETS, type Code, type Color } from './pieces';
 import * as audio from './sound';
+import { nameOf } from './book';
+import { createOpenings } from './openings';
 import { createStudio } from './studio';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -47,6 +49,9 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-do]')) {
 
 // ---------- partida ----------
 let studio: ReturnType<typeof createStudio> | undefined;
+let openings: ReturnType<typeof createOpenings> | undefined;
+/** Fora da partida normal: nada é salvo por cima dela nem aparecem os avisos dela. */
+const away = () => !!(studio?.active || openings?.active);
 const game = new Game();
 const saved = store.get<Saved & { flipped?: boolean }>('game');
 if (saved) try { game.load(saved); } catch { game.reset(); }
@@ -54,7 +59,7 @@ if (saved) try { game.load(saved); } catch { game.reset(); }
 const board = new Board($('#board'), {
   turn: () => game.turn,
   dests: (sq) => game.dests(sq).map(toDest),
-  move: playMove,
+  move: (from, to, promotion) => (openings?.active ? openings.userMove(from, to, promotion) : playMove(from, to, promotion)),
   illegal: () => audio.play('illegal'),
 });
 if (saved?.flipped) board.flip('b');
@@ -71,8 +76,8 @@ function playMove(from: Square, to: Square, promotion?: Code[1]) {
   render(true, [from, to]);
   audio.play(game.result ? 'end' : soundOf(m), m.piece);
   $('#live').textContent = `${m.color === 'w' ? 'Brancas' : 'Pretas'}: ${m.san}`;
-  if (branched && !studio?.active) toast('Os lances seguintes foram substituídos', before);
-  if (studio?.active) return;
+  if (branched && !away()) toast('Os lances seguintes foram substituídos', before);
+  if (away()) return;
   if (game.result) setTimeout(showResult, 450);
   else if (prefs.autoflip) setTimeout(() => { if (board.orientation !== game.turn) { board.flip(game.turn); render(false); } }, 350);
 }
@@ -85,6 +90,7 @@ function soundOf(m: Move): audio.Sound {
 }
 
 function go(ply: number) {
+  if (openings?.active && !openings.canStep) return;
   const from = game.ply;
   game.go(ply);
   if (game.ply === from) return;
@@ -92,6 +98,7 @@ function go(ply: number) {
   const m = game.moves[forward ? from : from - 1];
   render(true, forward ? [m.from, m.to] : back ? [m.to, m.from] : undefined);
   audio.play(forward ? soundOf(m) : 'move', (forward || back ? m : game.last)?.piece);
+  openings?.refresh();
 }
 
 /** Guarda a partida para o "Desfazer" do aviso antes de uma ação destrutiva. */
@@ -100,7 +107,7 @@ function newGame() {
   game.reset();
   render(true);
   audio.play('setup');
-  if (before.sans.length && !studio?.active) toast('Novo jogo', before);
+  if (before.sans.length && !away()) toast('Novo jogo', before);
 }
 
 // ---------- desenho ----------
@@ -128,17 +135,18 @@ function render(animate: boolean, hint?: [Square, Square]) {
   strip($('#bottom'), board.orientation);
   strip($('#top'), board.orientation === 'w' ? 'b' : 'w');
   renderMoves();
+  $('#opening').textContent = game.ply && game.start === DEFAULT_POSITION ? nameOf(game.moves.slice(0, game.ply).map((x) => x.after)) : '';
 
   const off = (k: string, v: boolean) => document.querySelectorAll<HTMLButtonElement>(`#app [data-do=${k}]`).forEach((b) => { b.disabled = v; });
   off('first', !game.ply); off('prev', !game.ply); off('undo', !game.ply);
   off('next', game.atEnd); off('last', game.atEnd);
-  if (!studio?.active) store.set('game', { ...game.save(), flipped: board.orientation === 'b' });
+  if (!away()) store.set('game', { ...game.save(), flipped: board.orientation === 'b' });
 }
 
 const PT: Record<string, string> = { K: 'Rei', Q: 'Dama', R: 'Torre', B: 'Bispo', N: 'Cavalo' };
 const NOTATIONS = [{ id: 'simbolos', name: 'Símbolos' }, { id: 'texto', name: 'Letras C D T' }, { id: 'ingles', name: 'Letras N Q R' }];
 const LETTER: Record<string, string> = { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' };
-function notate(m: Move) {
+function notate(m: { san: string; color: Color }) {
   if (prefs.notation === 'ingles') return m.san;
   return m.san.replace(/[KQRBN]/g, (k) => (prefs.notation === 'texto' ? LETTER[k] : `<i class="fig ${m.color}${k.toLowerCase()}" title="${PT[k]}"></i>`));
 }
@@ -201,7 +209,7 @@ function applyPrefs() {
   Object.assign(audio.sound, { on: prefs.sound, style: prefs.soundStyle, beep: prefs.checkBeep });
   board.showDests = prefs.dests;
   board.repaint();
-  if (shownNotation !== prefs.notation) { shownNotation = prefs.notation; drawn = []; renderMoves(); }
+  if (shownNotation !== prefs.notation) { shownNotation = prefs.notation; drawn = []; renderMoves(); openings?.refresh(); }
   store.set('prefs', prefs);
 }
 
@@ -257,17 +265,19 @@ const actions: Record<string, () => void> = {
   last: () => go(game.moves.length),
   flip: () => { board.flip(board.orientation === 'w' ? 'b' : 'w'); render(false); },
   undo: () => {
+    if (openings?.active) return;
     const before = game.save(), m = game.last, cut = !game.atEnd;
     if (!m) return;
     game.takeBack();
     render(true, [m.to, m.from]);
     audio.play('move', m.piece);
-    if (cut && !studio?.active) toast('Os lances seguintes foram removidos', before);
+    if (cut && !away()) toast('Os lances seguintes foram removidos', before);
   },
-  new: () => { closeDialogs(); newGame(); },
+  new: () => { if (openings?.active) return; closeDialogs(); newGame(); },
   settings: () => $<HTMLDialogElement>('#settings').showModal(),
   studio: () => {
     closeDialogs();
+    showTab('board');
     $('#toast').hidden = true;
     $<HTMLInputElement>('[name=soundStyle][value=meu]').checked = true;
     Object.assign(prefs, { soundStyle: 'meu', sound: true });
@@ -314,7 +324,7 @@ addEventListener('pointerdown', audio.unlock, true);
 addEventListener('pointerup', audio.unlock, true); // o iOS só libera ao soltar o toque
 addEventListener('keydown', (e) => {
   audio.unlock();
-  if ((e.target as HTMLElement).matches('textarea, input[type=range]')) return;
+  if ((e.target as HTMLElement).matches('textarea, input[type=range], input[type=search]')) return;
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', a: 'layout', t: 'focus' }[e.key.length > 1 ? e.key : e.key.toLowerCase()];
   if (e.key === 'Escape' && focused()) leaveFocus();
@@ -330,8 +340,37 @@ studio = createStudio($('#studio'), {
   load: (s) => { game.load(s); render(true); },
 });
 
+openings = createOpenings($('#openings'), {
+  moves: () => game.moves.map((x) => x.san),
+  fens: () => game.moves.slice(0, game.ply).map((x) => x.after),
+  ply: () => game.ply,
+  turn: () => game.turn,
+  show: (moves, ply = moves.length) => { game.load({ start: DEFAULT_POSITION, sans: moves, ply }); render(true); },
+  resolve: (san) => game.view.moves({ verbose: true }).find((x) => x.san === san),
+  play(san) { const x = this.resolve(san); if (x) playMove(x.from, x.to, x.promotion); return x; },
+  commit: (from, to, promotion) => playMove(from, to, promotion),
+  reject: (from) => board.reject(from),
+  undo: () => { const x = game.last; if (!x) return; game.takeBack(); render(true, [x.to, x.from]); audio.play('move', x.piece); },
+  orient: (c) => { if (board.orientation !== c) { board.flip(c); render(false); } },
+  mark: (marks) => board.show(marks),
+  wrong: () => audio.play('illegal'),
+  text: (san, color) => notate({ san, color }),
+  prose: (t) => (prefs.notation === 'ingles' ? t : t.replace(/\b[KQRN](?=[a-h]?[1-8]?x?[a-h][1-8])/g, (k) => LETTER[k])),
+  snapshot: () => ({ ...game.save(), flipped: board.orientation === 'b' }),
+  restore: ({ flipped, ...s }) => { game.load(s); board.flip(flipped ? 'b' : 'w'); render(false); },
+  store,
+});
+/** Troca de seção; o endereço (#aberturas) permite voltar direto nela. */
+function showTab(id: string) {
+  if (id === 'openings') { studio?.close(); $('#toast').hidden = true; openings!.open(); } else openings!.close();
+  for (const b of document.querySelectorAll<HTMLElement>('#tabs button')) b.setAttribute('aria-pressed', String(b.dataset.tab === id));
+  try { history.replaceState(null, '', id === 'openings' ? '#aberturas' : '#tabuleiro'); } catch { /* endereço fixo */ }
+}
+$('#tabs').addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab; if (id) showTab(id); });
+
 applyPrefs();
 render(false);
+if (location.hash === '#aberturas') showTab('openings');
 
 if (import.meta.env.PROD && import.meta.env.MODE !== 'single' && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

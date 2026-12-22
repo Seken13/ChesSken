@@ -139,6 +139,19 @@ export class Board {
     this.put(el, sq);
   }
 
+  /** Recusa o lance que acabou de ser feito: a peça volta deslizando. */
+  reject(from: Square) {
+    this.dropped = undefined;
+    this.endInteraction();
+    for (const p of this.pieces.values()) p.el.classList.remove('gone');
+    const p = this.pieces.get(from);
+    if (p) this.slide(p.el, from, true);
+    this.paint();
+  }
+
+  /** Mostra setas e casas marcadas pelo app. */
+  show(marks: Mark[]) { this.marks = marks; this.drawMarks(); this.paint(); }
+
   flip(to: Color) {
     this.endInteraction();
     this.orientation = to;

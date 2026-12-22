@@ -1,0 +1,415 @@
+import type { Move, Square } from 'chess.js';
+import type { Mark } from './board';
+import { COURSES, nameOf, search, type Line, type Named } from './book';
+import type { Saved } from './game';
+import type { Code, Color, Kind } from './pieces';
+
+/** O que o treino precisa do resto do app. */
+export interface Host {
+  moves(): string[];
+  fens(): string[];
+  ply(): number;
+  turn(): Color;
+  /** Mostra uma posição de uma vez. */
+  show(moves: string[], ply?: number): void;
+  /** Joga um lance com animação e som. */
+  play(san: string): Move | undefined;
+  resolve(san: string): Move | undefined;
+  commit(from: Square, to: Square, promotion?: Kind): void;
+  reject(from: Square): void;
+  undo(): void;
+  orient(c: Color): void;
+  mark(m: Mark[]): void;
+  wrong(): void;
+  text(san: string, color: Color): string;
+  /** Troca as letras das peças dentro de um texto corrido para a notação escolhida. */
+  prose(text: string): string;
+  snapshot(): Saved & { flipped: boolean };
+  restore(s: Saved & { flipped: boolean }): void;
+  store: { get<T>(k: string): T | null; set(k: string, v: unknown): void };
+}
+
+interface Rep { id: string; name: string; color: Color; about?: string; lines: Line[]; own?: boolean }
+interface Progress { level: number; due: number; seen: number; missed: number }
+interface Data { active: string[]; own: Rep[]; progress: Record<string, Progress>; days: number[] }
+interface Item { rep: Rep; line: Line; mode: 'learn' | 'quiz'; repeat?: boolean; whole?: boolean }
+
+/** Dias até a próxima revisão, por nível. */
+const GAPS = [0, 1, 3, 7, 14, 30, 60, 120];
+const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const idOf = (rep: Rep, line: Line) => `${rep.color}:${line.moves.join(' ')}`;
+const GREEN = '#5aa02c', AMBER = '#f2a01f';
+
+export function createOpenings(el: HTMLElement, host: Host) {
+  const root = document.documentElement;
+  let data: Data = { active: [], own: [], progress: {}, days: [] };
+  let kept: ReturnType<Host['snapshot']> | undefined;
+  let draw: () => void = () => {};
+  let onMove: ((from: Square, to: Square, promotion?: Kind) => void) | undefined;
+  let canStep = false, token = 0, query = '', primary: (() => void) | undefined;
+  const actions = new Map<string, (arg: string) => void>();
+
+  const load = () => { data = { ...data, ...(host.store.get<Data>('aberturas') ?? {}) }; };
+  const save = () => host.store.set('aberturas', data);
+  const reps = (): Rep[] => [...COURSES.filter((c) => data.active.includes(c.id)), ...data.own];
+  const prog = (r: Rep, l: Line): Progress | undefined => data.progress[idOf(r, l)];
+  const isDue = (r: Rep, l: Line) => { const p = prog(r, l); return !!p && p.due <= today(); };
+  const dueItems = (list = reps()): Item[] => list.flatMap((rep) => rep.lines.filter((l) => isDue(rep, l)).map((line) => ({ rep, line, mode: 'quiz' as const })));
+  const newItems = (list = reps()): Item[] => list.flatMap((rep) => rep.lines.filter((l) => !prog(rep, l)).map((line) => ({ rep, line, mode: 'learn' as const })));
+  const streak = () => { let d = today(), n = 0; const s = new Set(data.days); if (!s.has(d)) d--; while (s.has(d--)) n++; return n; };
+
+  /** Lances numerados, na notação escolhida nos ajustes. */
+  const sans = (moves: string[], from = 0) => moves.map((m, i) => (i < from ? '' : `<span class="mv">${i % 2 ? (i === from && from ? `${(i + 1) / 2}…` : '') : `${i / 2 + 1}.`}${host.text(m, i % 2 ? 'b' : 'w')}</span> `)).join('');
+  const btn = (action: string, label: string, cls = 'secondary', arg = '') => `<button class="${cls}" data-op="${action}" data-arg="${esc(arg)}">${label}</button>`;
+  const back = (action: string, title: string) => `<div class="op-head"><button class="icon" data-op="${action}" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${title}</h2></div>`;
+  const words = (s: string) => host.prose(esc(s));
+  const dot = (c: Color) => `<i class="side ${c}" title="${c === 'w' ? 'Brancas' : 'Pretas'}"></i>`;
+
+  /** Troca de tela: `list` ocupa tudo no celular; `board` mostra o tabuleiro com o painel embaixo. */
+  function screen(kind: 'list' | 'board', view: () => string, acts: Record<string, (arg: string) => void>, steps = false) {
+    token++;
+    onMove = primary = undefined;
+    canStep = steps;
+    root.classList.toggle('op-list', kind === 'list');
+    root.classList.toggle('op-steps', steps);
+    actions.clear();
+    for (const [k, f] of Object.entries(acts)) actions.set(k, f);
+    draw = () => { el.innerHTML = view(); };
+    draw();
+    el.scrollTop = 0;
+  }
+
+  // ---------- início ----------
+  function home() {
+    host.show([]);
+    host.orient('w');
+    screen('list', () => {
+      const due = dueItems().length, fresh = newItems().length, mine = reps(), n = streak();
+      const next = Math.min(...Object.values(data.progress).map((p) => p.due).filter((d) => d > today()));
+      const wait = next - today();
+      const card = !mine.length ? `<h2>Monte seu repertório</h2><p>Escolha abaixo uma abertura para as brancas e uma para as pretas. Aprenda poucas linhas por dia e o ChesSken traz cada uma de volta na hora certa.</p>`
+        : `<h2>${due ? `${plural(due, 'linha', 'linhas')} para revisar hoje` : 'Revisões em dia'}</h2>
+          <p>${data.days.includes(today()) ? 'Treino de hoje feito. ' : ''}${n ? `${plural(n, 'dia seguido', 'dias seguidos')}. ` : ''}${!due && Number.isFinite(wait) ? `Próxima revisão ${wait === 1 ? 'amanhã' : `em ${wait} dias`}.` : ''}</p>
+          ${due ? btn('review', 'Revisar agora', 'primary') : ''}${fresh ? btn('learn', 'Aprender linha nova', due ? 'secondary' : 'primary') : ''}`;
+      const found = query ? search(query) : [];
+      return `<section class="op-today">${card}</section>
+        ${mine.length ? `<h3>Meu repertório</h3>${mine.map((r) => {
+          const known = r.lines.filter((l) => prog(r, l)).length, d = r.lines.filter((l) => isDue(r, l)).length;
+          return `<button class="op-row" data-op="rep" data-arg="${r.id}">${dot(r.color)}<span><b>${esc(r.name)}</b><small>${known} de ${plural(r.lines.length, 'linha aprendida', 'linhas aprendidas')}</small></span>${d ? `<em>${d}</em>` : ''}</button>`;
+        }).join('')}` : ''}
+        <h3>Repertórios prontos</h3>
+        ${COURSES.filter((c) => !data.active.includes(c.id)).map((c) => `<button class="op-row" data-op="preview" data-arg="${c.id}">${dot(c.color)}<span><b>${c.name}</b><small>${words(c.about)}</small></span></button>`).join('') || '<p class="op-note">Você já adicionou todos.</p>'}
+        <h3>Sua própria linha</h3>
+        <div class="op-two">${btn('build', 'Jogar no tabuleiro: brancas', 'secondary', 'w')}${btn('build', 'Jogar no tabuleiro: pretas', 'secondary', 'b')}</div>
+        <label class="op-search">Buscar entre 3.864 aberturas<input id="op-q" type="search" autocomplete="off" placeholder="Siciliana, Najdorf, B90…" value="${esc(query)}"></label>
+        <div id="op-found">${results(found)}</div>
+        <details id="op-backup"><summary>Guardar ou levar meu progresso</summary><p>O progresso fica só neste navegador. Copie este texto para guardar ou levar a outro aparelho, ou cole um texto salvo e restaure.</p>
+          <textarea id="op-data" aria-label="Meu progresso">${esc(JSON.stringify(data))}</textarea><div class="op-two">${btn('copy', 'Copiar')}${btn('restore', 'Restaurar')}</div></details>`;
+    }, {
+      review: () => session(dueItems()),
+      learn: () => session(newItems().slice(0, 1)),
+      rep: (id) => detail(id),
+      preview: (id) => detail(id),
+      build: (c) => build(c as Color),
+      found: (i) => viewNamed(search(query)[+i]),
+      copy: () => {
+        const t = el.querySelector<HTMLTextAreaElement>('#op-data')!, b = el.querySelector('[data-op=copy]')!;
+        t.select();
+        const say = (s: string) => { b.textContent = s; };
+        try { navigator.clipboard.writeText(t.value).then(() => say('Copiado'), () => say('Use Ctrl+C')); } catch { say('Use Ctrl+C'); }
+      },
+      restore: () => {
+        const b = el.querySelector('[data-op=restore]')!;
+        try {
+          const d = JSON.parse(el.querySelector<HTMLTextAreaElement>('#op-data')!.value) as Data;
+          const okReps = Array.isArray(d.own) && d.own.every((r) => typeof r.id === 'string' && typeof r.name === 'string' && /^[wb]$/.test(r.color) && Array.isArray(r.lines) && r.lines.every((l) => typeof l.name === 'string' && Array.isArray(l.moves) && l.moves.every((m) => /^[\w=+#-]{2,8}$/.test(m))));
+          if (!okReps || !Array.isArray(d.active) || !Array.isArray(d.days) || typeof d.progress !== 'object' || !d.progress) throw 0;
+          data = { active: d.active, own: d.own, progress: d.progress, days: d.days };
+          save();
+          home();
+        } catch { b.textContent = 'Texto inválido'; }
+      },
+    });
+  }
+  const results = (found: Named[]) => (query && !found.length ? '<p class="op-note">Nada encontrado. Tente o nome em inglês ou o código, como B90.</p>'
+    : found.map((o, i) => `<button class="op-row" data-op="found" data-arg="${i}"><span><b>${esc(o.name)}</b><small>${o.eco} · ${sans(o.moves)}</small></span></button>`).join(''));
+
+  // ---------- um repertório ----------
+  function detail(id: string) {
+    const rep: Rep | undefined = reps().find((r) => r.id === id) ?? COURSES.find((c) => c.id === id);
+    if (!rep) { home(); return; }
+    const added = () => rep.own || data.active.includes(rep.id);
+    host.orient(rep.color);
+    host.show(common(rep));
+    let sure = false;
+    screen('list', () => {
+      const due = rep.lines.filter((l) => isDue(rep, l)).length, fresh = rep.lines.filter((l) => !prog(rep, l)).length;
+      return `${back('home', `${dot(rep.color)}${esc(rep.name)}`)}
+        ${rep.about ? `<p class="op-note">${words(rep.about)}</p>` : ''}
+        ${added() ? `${due ? btn('review', `Revisar ${plural(due, 'linha', 'linhas')}`, 'primary') : ''}${fresh ? btn('learn', 'Aprender próxima linha', due ? 'secondary' : 'primary') : ''}${fresh < rep.lines.length ? btn('all', 'Treinar todas as aprendidas') : ''}` : btn('add', 'Adicionar ao meu repertório', 'primary')}
+        <h3>${plural(rep.lines.length, 'linha', 'linhas')}</h3>
+        ${rep.lines.map((l, i) => {
+          const p = prog(rep, l), wait = p ? p.due - today() : 0;
+          return `<button class="op-row" data-op="line" data-arg="${i}"><span><b>${words(l.name)}</b><small>${sans(l.moves.slice(0, 12))}</small></span><span class="op-lv" aria-label="Nível ${p?.level ?? 0} de 7">${p ? (wait > 0 ? `${wait} d` : 'hoje') : 'nova'}<u style="--l:${(p?.level ?? 0) / 7}"></u></span></button>`;
+        }).join('')}
+        ${added() ? btn('remove', sure ? 'Confirmar: remover do repertório' : 'Remover do meu repertório', 'op-quiet') : ''}`;
+    }, {
+      home,
+      add: () => { data.active.push(rep.id); save(); draw(); },
+      review: () => session(dueItems([rep])),
+      learn: () => session(newItems([rep]).slice(0, 1)),
+      all: () => session(rep.lines.filter((l) => prog(rep, l)).map((line) => ({ rep, line, mode: 'quiz' as const }))),
+      line: (i) => view(rep, rep.lines[+i], added()),
+      remove: () => {
+        if (!sure) { sure = true; draw(); return; }
+        data.active = data.active.filter((x) => x !== rep.id);
+        data.own = data.own.filter((x) => x.id !== rep.id);
+        save();
+        home();
+      },
+    });
+  }
+  /** Lances comuns a todas as linhas: a posição que apresenta a abertura. */
+  function common(rep: Rep) {
+    const first = rep.lines[0]?.moves ?? [];
+    let n = 0;
+    while (n < first.length - 1 && rep.lines.every((l) => l.moves[n] === first[n])) n++;
+    return first.slice(0, Math.max(n, 1));
+  }
+
+  // ---------- ver uma linha ----------
+  function view(rep: Rep, line: Line, added: boolean) {
+    host.orient(rep.color);
+    host.show(line.moves, 0);
+    screen('board', () => {
+      const p = host.ply();
+      return `${back('rep', words(line.name))}<p class="op-say">${p ? `<b>${sans(line.moves.slice(0, p), p - 1)}</b>${words(line.notes?.[p - 1] ?? '')}` : 'Use as setas para ver os lances.'}</p>
+        <div class="op-two">${added ? btn('train', prog(rep, line) ? 'Treinar esta linha' : 'Aprender esta linha', 'primary') : btn('add', 'Adicionar ao repertório', 'primary')}${rep.own ? btn('drop', 'Excluir linha') : ''}</div>`;
+    }, {
+      rep: () => detail(rep.id),
+      add: () => { data.active.push(rep.id); save(); view(rep, line, true); },
+      train: () => session([{ rep, line, mode: prog(rep, line) ? 'quiz' : 'learn' }]),
+      drop: () => {
+        rep.lines = rep.lines.filter((l) => l !== line);
+        delete data.progress[idOf(rep, line)];
+        if (!rep.lines.length) data.own = data.own.filter((r) => r !== rep);
+        save();
+        if (rep.lines.length) detail(rep.id); else home();
+      },
+    }, true);
+    onMove = (from) => host.reject(from);
+  }
+
+  function viewNamed(o: Named) {
+    host.orient('w');
+    host.show(o.moves);
+    screen('board', () => `${back('home', esc(o.name))}<p class="op-say">Para qual lado você quer treinar? Você também pode continuar a linha no tabuleiro.</p>
+      <div class="op-two">${btn('go', 'Brancas', 'primary', 'w')}${btn('go', 'Pretas', 'primary', 'b')}</div>`, {
+      home, go: (c) => build(c as Color, o.moves),
+    }, true);
+    onMove = (from) => host.reject(from);
+  }
+
+  // ---------- criar uma linha ----------
+  function build(color: Color, start: string[] = []) {
+    host.orient(color);
+    host.show(start);
+    screen('board', () => {
+      const n = host.moves().length, clash = n ? conflict(color, host.moves()) : '';
+      return `${back('home', `Linha de ${color === 'w' ? 'brancas' : 'pretas'}`)}
+        <p class="op-say">${n ? `<b>${esc(nameOf(host.fens()) || 'Linha própria')}</b>` : ''}${clash || 'Jogue os lances dos dois lados no tabuleiro e salve quando terminar.'}</p>
+        <div class="op-two">${btn('save', 'Salvar linha', 'primary')}${btn('undo', 'Desfazer lance')}</div>`;
+    }, {
+      home,
+      undo: () => { host.undo(); draw(); },
+      save: () => {
+        const moves = host.moves().slice(0, host.ply());
+        if (moves.length < 2) return;
+        const id = `own-${color}`, name = nameOf(host.fens()) || 'Linha própria';
+        let rep = data.own.find((r) => r.id === id);
+        if (!rep) data.own.push(rep = { id, color, name: `Minhas linhas de ${color === 'w' ? 'brancas' : 'pretas'}`, lines: [], own: true });
+        if (!rep.lines.some((l) => l.moves.join(' ') === moves.join(' '))) rep.lines.push({ name, moves });
+        save();
+        detail(id);
+      },
+    }, true);
+    onMove = (from, to, promotion) => { host.commit(from, to, promotion); draw(); };
+  }
+  /** Avisa se o repertório já responde outra coisa numa posição desta linha. */
+  function conflict(color: Color, moves: string[]) {
+    for (let i = color === 'w' ? 0 : 1; i < moves.length; i += 2) {
+      for (const r of reps()) if (r.color === color) for (const l of r.lines) {
+        if (l.moves[i] && l.moves[i] !== moves[i] && l.moves.slice(0, i).join() === moves.slice(0, i).join()) return `Atenção: em "${esc(r.name)}" você joga ${sans(l.moves.slice(0, i + 1), i)} aqui.`;
+      }
+    }
+    return '';
+  }
+
+  // ---------- treino ----------
+  function session(queue: Item[]) {
+    if (!queue.length) { home(); return; }
+    // Linhas parecidas em sequência: assim só se repete o trecho que muda.
+    const items = [...queue].sort((a, b) => a.rep.id.localeCompare(b.rep.id) || a.line.moves.join(' ').localeCompare(b.line.moves.join(' ')));
+    const times: { ms: number; label: string }[] = [];
+    let at = 0, right = 0, lines = 0;
+    const from = items[0].rep.id;
+
+    function run() {
+      const it = items[at], { rep, line } = it, moves = line.moves, mine = (i: number) => (i % 2 ? 'b' : 'w') === rep.color;
+      let misses = 0, errors = 0, helped = false, since = 0, awaiting = false, say = '', done = false;
+      let prefix = 0;
+      const prev = items[at - 1];
+      if (it.mode === 'quiz' && !it.whole && prev?.rep === rep && prev.line !== line) while (moves[prefix] && moves[prefix] === prev.line.moves[prefix]) prefix++;
+      host.orient(rep.color);
+      host.show(moves.slice(0, prefix));
+
+      screen('board', () => {
+        const ply = host.ply();
+        const title = it.mode === 'learn' ? 'Aprendendo' : it.repeat ? 'Mais uma vez' : 'De memória';
+        return `<div class="op-head"><button class="icon" data-op="quit" aria-label="Sair do treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>${words(line.name)}</h2><small>${at + 1} de ${items.length}</small></div>
+          <div class="op-bar"><i style="width:${(ply / moves.length) * 100}%"></i></div>
+          <p class="op-say" role="status">${say || `<b>${title}</b>${esc(rep.name)}`}</p>
+          <div class="op-two">${done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Já conheço, testar') : btn('hint', helped ? 'Mostrar o lance' : 'Dica')}</div>`;
+      }, {
+        quit: () => (lines ? summary() : reps().some((r) => r.id === from) ? detail(from) : home()),
+        skip: () => { items[at] = { ...it, mode: 'quiz', whole: true }; run(); },
+        hint: () => {
+          const m = host.resolve(moves[host.ply()]);
+          if (!awaiting || !m) return;
+          if (!errors) errors = 1;
+          host.mark(helped ? [{ from: m.from, to: m.to, color: AMBER }] : [{ from: m.from, to: m.from, color: AMBER }]);
+          helped = true;
+          draw();
+        },
+        next,
+      });
+      const my = token;
+      const later = (f: () => void, ms: number) => setTimeout(() => { if (my === token) f(); }, ms);
+
+      const step = () => {
+        const i = host.ply();
+        if (i >= moves.length) { finish(); return; }
+        if (!mine(i)) {
+          later(() => { host.play(moves[i]); draw(); step(); }, i === prefix ? 500 : 380);
+          return;
+        }
+        awaiting = true;
+        misses = 0;
+        helped = false;
+        since = performance.now();
+        if (it.mode === 'learn') guide();
+        draw();
+      };
+      const guide = () => {
+        const i = host.ply(), m = host.resolve(moves[i]);
+        if (m) host.mark([{ from: m.from, to: m.to, color: GREEN }]);
+        say = `<b>Jogue ${sans(moves.slice(0, i + 1), i)}</b>${words(line.notes?.[i] ?? '')}`;
+      };
+      onMove = (from, to, promotion) => {
+        const i = host.ply(), m = host.resolve(moves[i]);
+        if (!awaiting || !m) { host.reject(from); return; }
+        if (m.from === from && m.to === to && (m.promotion ?? undefined) === promotion) {
+          awaiting = false;
+          if (it.mode === 'quiz') { times.push({ ms: performance.now() - since, label: `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${host.text(moves[i], rep.color)}` }); if (!misses && !helped) right++; }
+          host.commit(from, to, promotion);
+          const note = line.notes?.[i];
+          say = it.mode === 'quiz' && note ? `<b>${sans(moves.slice(0, i + 1), i)}</b>${words(note)}` : it.mode === 'learn' ? say : '<b>Certo</b>';
+          draw();
+          step();
+          return;
+        }
+        host.reject(from);
+        const same = reps().some((r) => r.color === rep.color && r.lines.some((l) => { if (l.moves.slice(0, i).join() !== moves.slice(0, i).join() || !l.moves[i]) return false; const o = host.resolve(l.moves[i]); return o?.from === from && o.to === to; }));
+        if (same) { say = '<b>Também é seu, mas não aqui</b>Esse lance é de outra linha do seu repertório.'; if (it.mode === 'learn') guide(); draw(); return; }
+        host.wrong();
+        if (it.mode === 'learn') { guide(); draw(); return; }
+        misses++; errors++;
+        if (misses >= 2) { host.mark([{ from: m.from, to: m.to, color: AMBER }]); say = `<b>O lance é ${sans(moves.slice(0, i + 1), i)}</b>${words(line.notes?.[i] ?? 'Jogue para continuar.')}`; } else say = '<b>Não é esse</b>Tente de novo.';
+        draw();
+      };
+
+      function finish() {
+        done = true;
+        if (it.mode === 'learn') {
+          items.splice(at + 1, 0, { ...it, mode: 'quiz', whole: true });
+          say = '<b>Agora de memória</b>A mesma linha, sem setas.';
+        } else {
+          if (!it.repeat) grade();
+          if (errors) { items.push({ ...it, repeat: true, whole: true }); say = `<b>Linha completa</b>Você errou ou pediu dica, então ela volta no fim deste treino.`; } else say = `<b>Linha perfeita</b>${it.repeat ? 'Agora sim.' : `Volta em ${plural(data.progress[idOf(rep, line)].due - today(), 'dia', 'dias')}.`}`;
+        }
+        primary = next;
+        draw();
+      }
+      function grade() {
+        const k = idOf(rep, line), p = data.progress[k] ?? { level: 0, due: 0, seen: 0, missed: 0 };
+        // Treinar antes da hora não adianta o calendário; errar sempre traz a linha de volta.
+        const early = p.level > 0 && p.due > today();
+        const level = errors ? 1 : early ? p.level : Math.min(GAPS.length - 1, p.level + 1);
+        data.progress[k] = { level, due: !errors && early ? p.due : today() + GAPS[level], seen: p.seen + 1, missed: p.missed + (errors ? 1 : 0) };
+        if (!data.days.includes(today())) data.days.push(today());
+        lines++;
+        save();
+      }
+      if (mine(prefix)) step(); else later(step, 0);
+    }
+
+    function next() { at++; if (at < items.length) run(); else summary(); }
+
+    function summary() {
+      const avg = times.reduce((s, t) => s + t.ms, 0) / (times.length || 1), slow = [...times].sort((a, b) => b.ms - a.ms)[0];
+      const more = dueItems().length, fresh = newItems().length;
+      screen('list', () => `<section class="op-today"><h2>Treino concluído</h2><p>${plural(lines, 'linha treinada', 'linhas treinadas')}. ${plural(streak(), 'dia seguido', 'dias seguidos')}.</p>
+        <dl><div><dt>Lances de primeira</dt><dd>${times.length ? Math.round((right / times.length) * 100) : 100}%</dd></div><div><dt>Tempo médio</dt><dd>${(avg / 1000).toFixed(1).replace('.', ',')} s</dd></div>${slow ? `<div><dt>Lance mais lento</dt><dd>${slow.label}<small>${(slow.ms / 1000).toFixed(1).replace('.', ',')} s</small></dd></div>` : ''}</dl>
+        ${more ? btn('review', `Revisar mais ${more}`, 'primary') : fresh ? btn('learn', 'Aprender outra linha', 'primary') : ''}${btn('home', 'Voltar às aberturas')}</section>`, {
+        home, review: () => session(dueItems()), learn: () => session(newItems().slice(0, 1)),
+      });
+    }
+    run();
+  }
+
+  // ---------- eventos ----------
+  el.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-op]');
+    if (b) actions.get(b.dataset.op!)?.(b.dataset.arg ?? '');
+  });
+  el.addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.id !== 'op-q') return;
+    query = t.value;
+    el.querySelector('#op-found')!.innerHTML = results(search(query));
+  });
+  addEventListener('keydown', (e) => {
+    if (!kept || !primary || (e.key !== 'Enter' && e.key !== ' ') || (e.target as HTMLElement).closest('button, input, textarea, summary, dialog')) return;
+    e.preventDefault();
+    primary();
+  });
+
+  return {
+    get active() { return !!kept; },
+    get canStep() { return canStep; },
+    /** O tabuleiro só aceita peças quando alguma tela espera um lance. */
+    userMove(from: Square, to: Square, promotion?: Code[1]) { if (onMove) onMove(from, to, promotion as Kind | undefined); else host.reject(from); },
+    /** Depois de navegar com as setas ou trocar a notação. */
+    refresh() { if (kept) draw(); },
+    open() {
+      if (kept) return;
+      kept = host.snapshot();
+      load();
+      root.classList.add('op');
+      el.hidden = false;
+      home();
+    },
+    close() {
+      if (!kept) return;
+      const g = kept;
+      token++;
+      kept = onMove = primary = undefined;
+      root.classList.remove('op', 'op-list', 'op-steps');
+      el.hidden = true;
+      el.replaceChildren();
+      host.restore(g);
+    },
+  };
+}
