@@ -6,7 +6,9 @@ import { Game, parseFen, type Saved } from './game';
 import { applyPieceSet, pieceUrl, PIECE_SETS, type Code, type Color } from './pieces';
 import * as audio from './sound';
 import { nameOf } from './book';
-import { createOpenings } from './openings';
+import { preload } from './engine';
+import { createGames } from './games';
+import { createOpenings, type Host } from './openings';
 import { createStudio } from './studio';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -50,8 +52,11 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-do]')) {
 // ---------- partida ----------
 let studio: ReturnType<typeof createStudio> | undefined;
 let openings: ReturnType<typeof createOpenings> | undefined;
+let games: ReturnType<typeof createGames> | undefined;
+/** Seção que está usando o tabuleiro agora (aberturas ou partidas). */
+const section = () => (openings?.active ? openings : games?.active ? games : undefined);
 /** Fora da partida normal: nada é salvo por cima dela nem aparecem os avisos dela. */
-const away = () => !!(studio?.active || openings?.active);
+const away = () => !!(studio?.active || section());
 const game = new Game();
 const saved = store.get<Saved & { flipped?: boolean }>('game');
 if (saved) try { game.load(saved); } catch { game.reset(); }
@@ -59,7 +64,7 @@ if (saved) try { game.load(saved); } catch { game.reset(); }
 const board = new Board($('#board'), {
   turn: () => game.turn,
   dests: (sq) => game.dests(sq).map(toDest),
-  move: (from, to, promotion) => (openings?.active ? openings.userMove(from, to, promotion) : playMove(from, to, promotion)),
+  move: (from, to, promotion) => { const s = section(); if (s) s.userMove(from, to, promotion); else playMove(from, to, promotion); },
   illegal: () => audio.play('illegal'),
 });
 if (saved?.flipped) board.flip('b');
@@ -90,7 +95,8 @@ function soundOf(m: Move): audio.Sound {
 }
 
 function go(ply: number) {
-  if (openings?.active && !openings.canStep) return;
+  const s = section();
+  if (s && !s.canStep) return;
   const from = game.ply;
   game.go(ply);
   if (game.ply === from) return;
@@ -98,7 +104,7 @@ function go(ply: number) {
   const m = game.moves[forward ? from : from - 1];
   render(true, forward ? [m.from, m.to] : back ? [m.to, m.from] : undefined);
   audio.play(forward ? soundOf(m) : 'move', (forward || back ? m : game.last)?.piece);
-  openings?.refresh();
+  section()?.refresh();
 }
 
 /** Guarda a partida para o "Desfazer" do aviso antes de uma ação destrutiva. */
@@ -209,7 +215,7 @@ function applyPrefs() {
   Object.assign(audio.sound, { on: prefs.sound, style: prefs.soundStyle, beep: prefs.checkBeep });
   board.showDests = prefs.dests;
   board.repaint();
-  if (shownNotation !== prefs.notation) { shownNotation = prefs.notation; drawn = []; renderMoves(); openings?.refresh(); }
+  if (shownNotation !== prefs.notation) { shownNotation = prefs.notation; drawn = []; renderMoves(); section()?.refresh(); }
   store.set('prefs', prefs);
 }
 
@@ -265,7 +271,7 @@ const actions: Record<string, () => void> = {
   last: () => go(game.moves.length),
   flip: () => { board.flip(board.orientation === 'w' ? 'b' : 'w'); render(false); },
   undo: () => {
-    if (openings?.active) return;
+    if (section()) return;
     const before = game.save(), m = game.last, cut = !game.atEnd;
     if (!m) return;
     game.takeBack();
@@ -273,7 +279,7 @@ const actions: Record<string, () => void> = {
     audio.play('move', m.piece);
     if (cut && !away()) toast('Os lances seguintes foram removidos', before);
   },
-  new: () => { if (openings?.active) return; closeDialogs(); newGame(); },
+  new: () => { if (section()) return; closeDialogs(); newGame(); },
   settings: () => $<HTMLDialogElement>('#settings').showModal(),
   studio: () => {
     closeDialogs();
@@ -324,7 +330,7 @@ addEventListener('pointerdown', audio.unlock, true);
 addEventListener('pointerup', audio.unlock, true); // o iOS só libera ao soltar o toque
 addEventListener('keydown', (e) => {
   audio.unlock();
-  if ((e.target as HTMLElement).matches('textarea, input[type=range], input[type=search]')) return;
+  if ((e.target as HTMLElement).matches('textarea, select, input:not([type=radio], [type=checkbox])')) return;
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', a: 'layout', t: 'focus' }[e.key.length > 1 ? e.key : e.key.toLowerCase()];
   if (e.key === 'Escape' && focused()) leaveFocus();
@@ -340,7 +346,7 @@ studio = createStudio($('#studio'), {
   load: (s) => { game.load(s); render(true); },
 });
 
-openings = createOpenings($('#openings'), {
+const host: Host = {
   moves: () => game.moves.map((x) => x.san),
   fens: () => game.moves.slice(0, game.ply).map((x) => x.after),
   ply: () => game.ply,
@@ -359,19 +365,24 @@ openings = createOpenings($('#openings'), {
   snapshot: () => ({ ...game.save(), flipped: board.orientation === 'b' }),
   restore: ({ flipped, ...s }) => { game.load(s); board.flip(flipped ? 'b' : 'w'); render(false); },
   store,
-});
+};
+openings = createOpenings($('#openings'), host);
+games = createGames($('#games'), host, (text) => { if (!games?.active) toast(text); });
 /** Troca de seção; o endereço (#aberturas) permite voltar direto nela. */
+const TABS: Record<string, string> = { board: '#tabuleiro', openings: '#aberturas', games: '#partidas' };
 function showTab(id: string) {
-  if (id === 'openings') { studio?.close(); $('#toast').hidden = true; openings!.open(); } else openings!.close();
+  if (id !== 'openings') openings!.close();
+  if (id !== 'games') games!.close();
+  if (id !== 'board') { studio?.close(); $('#toast').hidden = true; (id === 'games' ? games! : openings!).open(); }
   for (const b of document.querySelectorAll<HTMLElement>('#tabs button')) b.setAttribute('aria-pressed', String(b.dataset.tab === id));
-  try { history.replaceState(null, '', id === 'openings' ? '#aberturas' : '#tabuleiro'); } catch { /* endereço fixo */ }
+  try { history.replaceState(null, '', TABS[id]); } catch { /* endereço fixo */ }
 }
 $('#tabs').addEventListener('click', (e) => { const id = (e.target as HTMLElement).closest<HTMLElement>('[data-tab]')?.dataset.tab; if (id) showTab(id); });
 
 applyPrefs();
 render(false);
-if (location.hash === '#aberturas') showTab('openings');
+for (const id of ['openings', 'games']) if (location.hash === TABS[id]) showTab(id);
 
 if (import.meta.env.PROD && import.meta.env.MODE !== 'single' && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(preload, 3000), () => {});
 }

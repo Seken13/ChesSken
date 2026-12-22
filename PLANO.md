@@ -27,8 +27,12 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 ## 4. Jogar contra o computador
 Níveis de força, relógio, pré-lances. Avaliar a licença do motor (Stockfish é GPL).
 
-## 5. Análise
-Importar partidas do chess.com e do Lichess, apontar erros, ligar a partida ao repertório.
+## 5. Análise das partidas (primeira versão pronta)
+- [x] Buscar partidas do chess.com ou importar PGN; base guardada no aparelho
+- [x] Erros por tipo, fase, relógio e abertura, em ordem de custo real (gravidade × quanto o adversário aproveitou)
+- [x] Comparar com o repertório e treinar as próprias posições
+- [ ] Usar o erro mais caro para escolher os temas do treino tático
+- [ ] Partidas do Lichess
 
 ## 6. Instalação e sincronização
 Programa para PC, app no iPhone, progresso igual nos dois.

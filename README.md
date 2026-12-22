@@ -18,6 +18,10 @@ App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem 
 | `src/sound.ts` | Sons: gravações de madeira e estilo digital |
 | `src/openings.ts` | Treino de aberturas: repertório, repetição espaçada, linhas próprias |
 | `src/data/courses.txt` | Repertórios prontos. Confira com `node tools/conferir-aberturas.cjs` depois de editar |
+| `src/games.ts` | Aba Partidas: buscar do chess.com, relatório, rever e treinar os próprios erros |
+| `src/review.ts` | Leitura das partidas e análise de cada erro (gravidade, tipo, se o adversário aproveitou) |
+| `src/insights.ts` | Agrupa os erros e ordena pelo custo real |
+| `src/db.ts`, `src/engine.ts` | Base no aparelho (IndexedDB) e Stockfish em segundo plano |
 | `src/studio.ts` | Escolher sons lance a lance (só no PC) |
 | `src/sounds/` | Gravações: `estilo-N.wav`; o estilo principal é `meu-evento-N.wav`, gravado num tabuleiro real |
 | `src/pieces/` | Conjuntos de peças em SVG |
@@ -31,3 +35,9 @@ Sons de madeira: Impact Sounds, de Kenney (CC0).
 Nomes das aberturas: lichess-org/chess-openings (CC0). Frequências dos lances: 50.799 partidas públicas do Lichess (CC0) entre jogadores abaixo de 1600; refaça com `tools/frequencias.py` depois de mudar `courses.txt`.
 
 Em `courses.txt`, `##` abre uma seção, `@` marca o lance do adversário que dá nome à linha, `?` um erro dele e `?!` uma imprecisão. O planejamento está em `PLANO.md`.
+
+## Custo de um erro
+
+`custo = chance de vitória perdida × parte que restou depois da resposta do adversário`. A chance vem da avaliação do Stockfish (fórmula aberta do Lichess) e conta como erro a partir de 10 pontos. Um erro grave que ninguém castiga fica embaixo na lista; um menor, sempre castigado, sobe.
+
+O motor em `src/engine/` é o Stockfish.js 19 lite (GPL v3), sem modificações: veja `src/engine/LEIA-ME.md`.
