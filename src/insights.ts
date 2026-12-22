@@ -1,5 +1,5 @@
 import { COURSES } from './book';
-import { phaseOf, SLIP, type Kind, type Played, type Slip } from './review';
+import { SLIP, type Kind, type Played, type Slip } from './review';
 import type { Color } from './pieces';
 
 /** Do que aconteceu nas partidas para o que melhorar primeiro. */
@@ -34,7 +34,7 @@ export function group(games: Played[], by: (h: Hit) => string, name: (id: string
   return [...m.values()].sort((a, b) => b.cost - a.cost);
 }
 export const byKind = (games: Played[]) => group(games, (h) => h.s.kind, (id) => KINDS[id as Kind].name);
-export const byPhase = (games: Played[], fen: (h: Hit) => string) => group(games, (h) => phaseOf(fen(h), h.s.ply), (id) => PHASES[id]);
+export const byPhase = (games: Played[]) => group(games, (h) => h.s.phase, (id) => PHASES[id]);
 
 export const used = (h: Hit) => h.s.kept >= 0.5;
 /** Leitura de um grupo: crítico só quando custa muito E é aproveitado; grave mas impune fica para depois. */
@@ -45,10 +45,10 @@ export function verdict(x: Group, all: Group[]): { id: 'critico' | 'atencao' | '
   if (rate < 0.4) return { id: 'depois', label: 'Pouco aproveitado' };
   return { id: 'atencao', label: 'Atenção' };
 }
-/** Custo por partida na metade mais nova contra a mais antiga. */
+/** Custo por partida nas 50 mais novas (ou na metade, em bases pequenas) contra as anteriores. */
 export function trend(x: Group, games: Played[]): 'melhor' | 'pior' | '' {
   if (games.length < 30 || x.hits.length < 8) return '';
-  const cut = [...games].sort((a, b) => b.date - a.date).slice(0, games.length >> 1), news = new Set(cut);
+  const cut = [...games].sort((a, b) => b.date - a.date).slice(0, Math.min(50, games.length >> 1)), news = new Set(cut);
   let a = 0, b = 0;
   for (const h of x.hits) if (news.has(h.g)) a += h.s.loss * h.s.kept; else b += h.s.loss * h.s.kept;
   a /= news.size; b /= games.length - news.size;
@@ -107,5 +107,15 @@ export function offBook(games: Played[], active: string[]): Off[] {
     break;
   }
   return [...m.values()].sort((a, b) => b.loss - a.loss || b.games.length - a.games.length);
+}
+export interface Block { from: number; to: number; games: number; cost: number; score: number }
+/** Blocos de 50 partidas, do mais novo para o mais antigo: custo dos erros por partida e pontos feitos. */
+export function blocks(games: Played[], size = 50): Block[] {
+  const s = [...games].sort((a, b) => b.date - a.date), out: Block[] = [];
+  for (let i = 0; i + size <= s.length; i += size) {
+    const g = s.slice(i, i + size);
+    out.push({ from: g[size - 1].date, to: g[0].date, games: size, score: g.reduce((n, x) => n + x.score, 0) / size, cost: g.reduce((n, x) => n + x.slips!.reduce((m, h) => m + h.loss * h.kept, 0), 0) / size });
+  }
+  return out;
 }
 export { SLIP };

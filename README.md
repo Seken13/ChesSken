@@ -40,4 +40,6 @@ Em `courses.txt`, `##` abre uma seção, `@` marca o lance do adversário que d�
 
 `custo = chance de vitória perdida × parte que restou depois da resposta do adversário`. A chance vem da avaliação do Stockfish (fórmula aberta do Lichess) e conta como erro a partir de 10 pontos. Um erro grave que ninguém castiga fica embaixo na lista; um menor, sempre castigado, sobe.
 
+Cada posição recebe 3 mil nós, e os trechos suspeitos, 40 mil; ao mudar isso, suba `VERSION` em `src/review.ts` para as partidas guardadas serem refeitas.
+
 O motor em `src/engine/` é o Stockfish.js 19 lite (GPL v3), sem modificações: veja `src/engine/LEIA-ME.md`.

@@ -1,9 +1,9 @@
 import { Chess, type Square } from 'chess.js';
 import * as db from './db';
 import { Engine } from './engine';
-import { byKind, byPhase, KINDS, offBook, openings, pace, trend, used, verdict, type Group, type Hit } from './insights';
+import { blocks, byKind, byPhase, KINDS, offBook, openings, pace, trend, used, verdict, type Group, type Hit } from './insights';
 import type { Host } from './openings';
-import { analyse, fetchGames, guessPlayer, readGames, winPct, type Played } from './review';
+import { analyse, fetchGames, guessPlayer, readGames, VERSION, winPct, type Played } from './review';
 import type { Code, Kind as Piece } from './pieces';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -21,7 +21,10 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
   let canStep = false, token = 0, type = '', at: 'home' | 'other' = 'home', note = '', busy = '';
   let engines: Engine[] = [], running = false, stop = false, probe: Engine | undefined;
   const actions = new Map<string, (arg: string) => void>();
-  const conf = () => host.store.get<{ user: string; want: number; /** Última busca completa. */ last?: { user: string; want: number; at: number } }>('partidas') ?? { user: '', want: 100 };
+  const conf = () => host.store.get<{ user: string; count?: number; /** Última busca completa. */ last?: { user: string; want: number; at: number } }>('partidas') ?? { user: '' };
+  /** A primeira carga traz a base (500); depois, cada busca traz tudo o que foi jogado desde a última. */
+  const based = () => { const c = conf(); return !!c.last && c.last.user === c.user.toLowerCase() && c.last.want >= (c.count ?? 500); };
+  const done = (g: Played) => g.v === VERSION && !!g.slips;
 
   const load = () => (ready ??= (async () => { saved = await db.canSave(); games = (await db.allGames()).sort((a, b) => b.date - a.date); })());
   const btn = (a: string, label: string, cls = 'secondary', arg = '') => `<button class="${cls}" data-op="${a}" data-arg="${esc(arg)}">${label}</button>`;
@@ -52,13 +55,13 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
     return fresh.length;
   }
   async function pull() {
-    const user = el.querySelector<HTMLInputElement>('#g-user')?.value.trim() || conf().user, want = +(el.querySelector<HTMLSelectElement>('#g-want')?.value ?? conf().want);
+    const user = el.querySelector<HTMLInputElement>('#g-user')?.value.trim() || conf().user, want = +(el.querySelector<HTMLSelectElement>('#g-want')?.value ?? conf().count ?? 500);
     if (!user || busy) { note = user ? note : 'Escreva seu usuário do chess.com.'; repaint(); return; }
     const old = conf().last, since = old && old.user === user.toLowerCase() && old.want >= want ? old.at : 0, now = Date.now();
-    host.store.set('partidas', { ...conf(), user, want });
+    host.store.set('partidas', { ...conf(), user, count: want });
     busy = 'Buscando suas partidas…'; note = ''; repaint();
     try {
-      const { list, whole } = await fetchGames(user, want, since, (n) => { busy = `Buscando suas partidas… ${n}`; repaint(); }), n = await add(list);
+      const { list, whole } = await fetchGames(user, since ? Infinity : want, since, (n) => { busy = `Buscando suas partidas… ${n}`; repaint(); }), n = await add(list);
       if (whole) host.store.set('partidas', { ...conf(), last: { user: user.toLowerCase(), want: Math.max(want, since ? old!.want : 0), at: now } });
       note = !list.length && !since ? 'Nenhuma partida encontrada para esse usuário.' : n ? `${plural(n, 'partida nova', 'partidas novas')}.` : 'Nenhuma partida nova desde a última busca.';
       if (!whole) note += ' O chess.com interrompeu a busca: tente de novo mais tarde para trazer o resto.';
@@ -85,15 +88,16 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
   }
 
   // ---------- análise em segundo plano ----------
-  const todo = () => games.filter((g) => !g.slips);
+  const todo = () => games.filter((g) => !done(g));
   async function work() {
     if (running) return;
     running = true; stop = false;
-    const n = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) >> 1)), taken = new Set<Played>(), broken = new Set<Played>();
+    // Deixa um núcleo livre para a tela; no celular, menos, para não esquentar.
+    const n = Math.max(1, Math.min(matchMedia('(pointer: coarse)').matches ? 3 : 8, (navigator.hardwareConcurrency || 2) - 1)), taken = new Set<Played>(), broken = new Set<Played>();
     const loop = async () => {
       const e = new Engine(); engines.push(e);
       for (;;) {
-        const g = games.find((x) => !x.slips && !taken.has(x));
+        const g = games.find((x) => !done(x) && !taken.has(x));
         if (!g || stop) break;
         taken.add(g);
         const copy = { ...g };
@@ -105,16 +109,28 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
           broken.add(g);
           if (broken.size > 2) { stop = true; note = `O motor de análise não abriu neste navegador (${esc(String((err as Error).message))}).`; }
         }
-        repaint();
+        speed.push(performance.now());
+        later();
       }
       e.close();
     };
-    if (todo().length) { repaint(); await Promise.all(Array.from({ length: Math.min(n, todo().length) }, loop)); }
+    if (todo().length) { speed = [performance.now()]; repaint(); await Promise.all(Array.from({ length: Math.min(n, todo().length) }, loop)); }
     engines = []; running = false;
     if (!stop && games.length && !todo().length && taken.size) notify('Análise das partidas pronta');
     repaint();
   }
   function halt() { stop = true; }
+  // O relatório de 500 partidas não precisa ser refeito a cada partida analisada.
+  let speed: number[] = [], timer = 0;
+  function later() {
+    if (timer) return;
+    timer = window.setTimeout(() => { timer = 0; if (running) repaint(); }, 1500);
+  }
+  function left(n: number) {
+    if (!running || speed.length < 6) return '';
+    const from = speed[Math.max(0, speed.length - 40)], s = ((speed.at(-1)! - from) / (Math.min(40, speed.length) - 1)) * n / 1000;
+    return s < 60 ? 'Falta menos de 1 minuto.' : `Faltam uns ${Math.ceil(s / 60)} minutos.`;
+  }
   /** Atualiza a tela inicial sem apagar o que a pessoa está digitando ou abriu. */
   function repaint() {
     if (!kept || at !== 'home') return;
@@ -127,30 +143,31 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
   }
 
   // ---------- início ----------
-  const shown = () => games.filter((g) => g.slips && (!type || g.type === type));
+  const shown = () => games.filter((g) => done(g) && (!type || g.type === type));
   const bar = (x: Group, max: number) => `<span class="g-bar" style="--raw:${(x.raw / max) * 100}%;--cost:${(x.cost / max) * 100}%"><i></i></span>`;
   function home() {
     host.show([]); host.orient('w');
     screen('list', () => {
-      const c = conf(), left = todo().length, done = games.length - left, list = shown(), kinds = byKind(list), max = Math.max(1, ...kinds.map((k) => k.raw));
+      const c = conf(), rest = todo().length, ok = games.length - rest, list = shown(), kinds = byKind(list), max = Math.max(1, ...kinds.map((k) => k.raw));
       const real = kinds.filter((k) => k.hits.length >= 3), top = real[0], types = [...new Set(games.map((g) => g.type))];
       const form = `<div class="g-form"><label>Usuário do chess.com<input id="g-user" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(c.user)}"></label>
-          <label>Partidas<select id="g-want">${[50, 100, 200, 500].map((n) => `<option${n === c.want ? ' selected' : ''}>${n}</option>`).join('')}</select></label></div>
-        ${btn('pull', busy || (games.length ? 'Buscar partidas novas' : 'Buscar minhas partidas'), games.length ? 'secondary' : 'primary')}`;
+          ${based() ? '' : `<label>Últimas<select id="g-want">${[50, 100, 200, 500, 1000].map((n) => `<option value="${n}"${n === (c.count ?? 500) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`}</div>
+          ${based() ? '<p class="op-note">Traz tudo o que você jogou desde a última busca. A cada 50 partidas novas, um bloco novo aparece em Sua evolução.</p>' : ''}
+        ${btn('pull', busy || (based() ? 'Buscar partidas novas' : 'Buscar minhas partidas'), based() ? 'secondary' : 'primary')}`;
       const extra = `<p class="op-note g-say" role="status">${note}</p>
         <details id="g-files"><summary>Importar um arquivo de partidas</summary><p>Funciona sem internet e também no link do claude.ai. Abaixe um mês de cada vez no chess.com e escolha o arquivo aqui.</p>
           ${monthLinks(c.user)}<label class="secondary g-file">Escolher arquivo<input id="g-file" type="file" accept=".pgn,.json,.txt" multiple></label></details>`;
-      const progress = left ? `<section class="op-today"><h2>${running ? 'Analisando' : 'Análise pausada'}: ${done} de ${games.length}</h2><div class="op-bar"><i style="width:${(done / games.length) * 100}%"></i></div>
-          <p>${running ? 'Pode usar o app enquanto isso. O resultado vai se formando abaixo.' : 'O que já foi analisado está guardado.'}</p>${running ? btn('halt', 'Pausar') : btn('work', 'Continuar análise', 'primary')}</section>` : '';
+      const progress = rest ? `<section class="op-today"><h2>${running ? 'Analisando' : 'Análise pausada'}: ${ok} de ${games.length}</h2><div class="op-bar"><i style="width:${(ok / games.length) * 100}%"></i></div>
+          <p>${running ? `${left(rest)} Começa pelas mais recentes, e o resultado vai se formando abaixo.` : 'O que já foi analisado está guardado.'}</p>${running ? btn('halt', 'Pausar') : btn('work', 'Continuar análise', 'primary')}</section>` : '';
       if (!games.length) return `<section class="op-today"><h2>Descubra o que mais custa a você</h2><p>O ChesSken busca suas partidas, analisa com o Stockfish e ordena seus erros pelo custo real: quanto pioram sua chance de ganhar e quanto os adversários aproveitam.</p>${form}</section>${extra}`;
       return `${progress}
         ${types.length > 1 ? `<div class="op-filter" role="group" aria-label="Ritmo">${['', ...types].map((t) => `<button data-op="type" data-arg="${t}" aria-pressed="${type === t}">${t ? TYPE[t] ?? t : 'Todas'}</button>`).join('')}</div>` : ''}
-        ${!list.length ? (left ? '' : '<p class="op-note">Nenhuma partida analisada neste ritmo.</p>') : `
-        ${top ? `<section class="op-today g-top"><p>Melhore primeiro</p><h2>${top.name}</h2><p>${why(top, list)}</p>${btn('train', 'Treinar esses erros', left ? 'secondary' : 'primary', top.id)}</section>` : ''}
+        ${!list.length ? (rest ? '' : '<p class="op-note">Nenhuma partida analisada neste ritmo.</p>') : `
+        ${top ? `<section class="op-today g-top"><p>Melhore primeiro</p><h2>${top.name}</h2><p>${why(top, list)}</p>${btn('train', 'Treinar esses erros', rest ? 'secondary' : 'primary', top.id)}</section>` : ''}
         <h3>O que mais custa a você</h3>
         <p class="op-note">Em ${plural(list.length, 'partida', 'partidas')}. A barra inteira é a gravidade; a parte cheia é o que os adversários aproveitaram. A ordem segue a parte cheia.${list.length < 20 ? ' Com menos de 20 partidas, veja como uma primeira ideia.' : ''}</p>
         ${kinds.map((k) => { const v = verdict(k, kinds), t = trend(k, list); return `<button class="op-row g-kind" data-op="kind" data-arg="${k.id}"><span><b>${k.name}</b><small><i class="g-tag ${v.id}">${v.label}</i>${plural(k.hits.length, 'vez', 'vezes')}, ${tally(k)}${t ? ` · ${t === 'melhor' ? 'melhorando' : 'piorando'}` : ''}</small>${bar(k, max)}</span></button>`; }).join('') || '<p class="op-note">Nenhum erro grande encontrado.</p>'}
-        ${phases(list)}${clocks(list)}${book(list)}${opened(list)}
+        ${evolution(list)}${phases(list)}${clocks(list)}${book(list)}${opened(list)}
         <h3>Partidas</h3>${list.slice(0, 30).map((g) => { const w = [...g.slips!].sort((a, b) => b.loss * b.kept - a.loss * a.kept)[0]; return `<button class="op-row" data-op="game" data-arg="${games.indexOf(g)}"><i class="g-res ${g.score === 1 ? 'v' : g.score ? 'e' : 'd'}">${g.score === 1 ? 'V' : g.score ? 'E' : 'D'}</i><span><b>${esc(g.opp)} (${g.oppElo || '?'})</b><small>${day(g)} · ${TYPE[g.type] ?? g.type} · ${w ? `pior: ${move(w.ply, g.sans[w.ply])}` : 'sem erros grandes'}</small></span></button>`; }).join('')}`}
         <h3>Atualizar</h3>${form}${extra}
         <details id="g-data"><summary>Minha base de dados</summary><p>${saved ? `${plural(games.length, 'partida guardada', 'partidas guardadas')} neste navegador.` : 'Este navegador não deixou guardar as partidas: elas somem ao fechar.'} Guarde uma cópia para levar a outro aparelho; para restaurar, use "Escolher arquivo".</p>
@@ -183,8 +200,15 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
     const d = new Date();
     return `<p class="g-links">${[0, 1, 2].map((n) => { const m = new Date(d.getFullYear(), d.getMonth() - n, 1); return `<a href="https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}/games/${m.getFullYear()}/${String(m.getMonth() + 1).padStart(2, '0')}/pgn" target="_blank" rel="noopener">${m.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</a>`; }).join('')}</p>`;
   }
+  function evolution(list: Played[]) {
+    const b = blocks(list), when = (t: number) => new Date(t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' }), max = Math.max(1, ...b.map((x) => x.cost));
+    if (b.length < 2) return '';
+    const d = (b[0].cost / (b[1].cost || 1) - 1) * 100;
+    return `<h3>Sua evolução</h3><p class="op-note">Custo dos seus erros por partida, em blocos de 50. Barra menor é melhor. ${Math.abs(d) < 10 ? 'O último bloco está parecido com o anterior.' : d < 0 ? `O último bloco custou ${Math.round(-d)}% menos que o anterior.` : `O último bloco custou ${Math.round(d)}% mais que o anterior.`}</p>
+      ${b.slice(0, 10).map((x) => `<div class="op-row g-kind"><span><b>${when(x.from)} a ${when(x.to)}</b><small>${Math.round(x.cost)} pontos de chance por partida · ${pct(x.score * 100)} dos pontos</small><span class="g-bar" style="--raw:0%;--cost:${(x.cost / max) * 100}%"><i></i></span></span></div>`).join('')}`;
+  }
   function phases(list: Played[]) {
-    const p = byPhase(list, fenOf), max = Math.max(1, ...p.map((x) => x.raw));
+    const p = byPhase(list), max = Math.max(1, ...p.map((x) => x.raw));
     return p.length ? `<h3>Em que fase</h3>${p.map((x) => `<div class="op-row g-kind"><span><b>${x.name}</b><small>${plural(x.hits.length, 'erro', 'erros')}, ${x.hits.filter(used).length} aproveitados</small>${bar(x, max)}</span></div>`).join('')}` : '';
   }
   function clocks(list: Played[]) {
@@ -312,7 +336,7 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
   el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target as HTMLElement).id === 'g-user') void pull(); });
   el.addEventListener('change', (e) => {
     const t = e.target as HTMLInputElement;
-    if (t.id === 'g-want') host.store.set('partidas', { ...conf(), want: +t.value });
+    if (t.id === 'g-want') host.store.set('partidas', { ...conf(), count: +t.value });
     if (t.id === 'g-user') { host.store.set('partidas', { ...conf(), user: t.value.trim() }); setTimeout(repaint, 200); }
     if (t.id !== 'g-file' || !t.files?.length) return;
     const files = t.files;
@@ -322,7 +346,7 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
         const d = JSON.parse(await files[0].text()) as { chessken?: number; user?: string; partidas?: Played[] };
         if (d.chessken && Array.isArray(d.partidas)) {
           const ok = d.partidas.filter((g) => typeof g.id === 'string' && /^(https:\/\/.*)?$/.test(g.url) && /^[wb]$/.test(g.color) && Array.isArray(g.sans) && Array.isArray(g.clocks) && typeof g.opp === 'string' && typeof g.opening === 'string' && g.type in TYPE
-            && Number.isFinite(g.oppElo) && valid(g.sans) && (!g.slips || (Array.isArray(g.slips) && Array.isArray(g.win) && g.slips.every((s) => s.kind in KINDS && Number.isInteger(s.ply) && Number.isFinite(s.loss) && Number.isFinite(s.kept) && /^[\w=+#-]+$/.test(s.best) && (!s.punish || /^[\w=+#-]+$/.test(s.punish))))));
+            && Number.isFinite(g.oppElo) && valid(g.sans) && (!g.slips || (Array.isArray(g.slips) && Array.isArray(g.win) && g.slips.every((s) => s.kind in KINDS && (g.v !== VERSION || /^(abertura|meio|final)$/.test(s.phase)) && Number.isInteger(s.ply) && Number.isFinite(s.loss) && Number.isFinite(s.kept) && /^[\w=+#-]+$/.test(s.best) && (!s.punish || /^[\w=+#-]+$/.test(s.punish))))));
           if (d.user && !conf().user) host.store.set('partidas', { ...conf(), user: String(d.user) });
           note = `${plural(await add(ok), 'partida restaurada', 'partidas restauradas')}.`;
           repaint(); void work(); return;

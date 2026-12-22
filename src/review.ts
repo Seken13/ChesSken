@@ -9,6 +9,7 @@ export interface Slip {
   /** Lance (contando do zero) em que o erro foi feito. */
   ply: number;
   kind: Kind;
+  phase: 'abertura' | 'meio' | 'final';
   /** Pontos de chance de vitória perdidos com o lance (0 a 100). */
   loss: number;
   /** Fração da perda que restou depois da resposta do adversário: 1 = aproveitou tudo, 0 = devolveu tudo. */
@@ -25,6 +26,8 @@ export interface Played {
   clocks: number[];
   opening: string;
   slips?: Slip[];
+  /** Versão da análise que encontrou os erros. */
+  v?: number;
   /** Chance de vitória (0 a 100) em cada posição, começando antes do primeiro lance. */
   win?: number[];
 }
@@ -118,7 +121,13 @@ export async function fetchGames(user: string, want: number, since: number, onSt
     const [y, m] = a.split('/').slice(-2).map(Number);
     if (Date.UTC(y, m, 2) < since) break;
     if (n++) await new Promise((ok) => setTimeout(ok, 500));
-    try { out.push(...readGames(await get(a), user)); } catch (e) {
+    try {
+      const month = (JSON.parse(await get(a)) as { games?: ApiGame[] }).games ?? [];
+      for (let i = 0; i < month.length; i += 10) {
+        for (const g of month.slice(i, i + 10)) if (g.pgn) out.push(...readPgn(g.pgn, user, g));
+        await new Promise((ok) => setTimeout(ok)); // deixa a tela respirar
+      }
+    } catch (e) {
       if (!out.length) throw e;
       whole = false; // fica com o que já veio
       break;
@@ -132,7 +141,11 @@ export async function fetchGames(user: string, want: number, since: number, onSt
 const VALUE: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 /** Chance de vitória pela avaliação do motor (fórmula aberta do Lichess, tirada de partidas reais). */
 export const winPct = (cp: number) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1);
-const QUICK = 25000, DEEP = 220000;
+
+// Medido contra buscas 10 vezes maiores: acha 37 de 41 erros, com o mesmo custo a menos de 2 pontos.
+const QUICK = 3000, DEEP = 40000;
+/** Muda quando a análise muda: as partidas guardadas com outra versão são refeitas. */
+export const VERSION = 2;
 /** A partir daqui conta como erro: 10 pontos de chance de vitória. */
 export const SLIP = 10;
 
@@ -204,9 +217,10 @@ export async function analyse(g: Played, engine: Engine, stopped: () => boolean)
     const kept = i + 2 < fens.length ? Math.max(0, Math.min(1, (win[i] - win[i + 2]) / loss)) : g.score === 0 ? 1 : 0;
     const kind = end[i + 1] !== undefined ? 'plano' : classify(fens[i], g.sans[i], evals[i], fens[i + 1], evals[i + 1], g.color, i);
     const reply = evals[i + 1].pv[0] ? new Chess(fens[i + 1]).move(uci(evals[i + 1].pv[0])).san : undefined;
-    slips.push({ ply: i, kind, loss: Math.round(loss), kept: Math.round(kept * 100) / 100, best: b, punish: reply === g.sans[i + 1] ? undefined : reply });
+    slips.push({ ply: i, kind, phase: phaseOf(fens[i], i), loss: Math.round(loss), kept: Math.round(kept * 100) / 100, best: b, punish: reply === g.sans[i + 1] ? undefined : reply });
   }
   g.slips = slips;
+  g.v = VERSION;
   g.win = win.map(Math.round);
   return true;
 }

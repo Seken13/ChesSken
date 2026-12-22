@@ -32,8 +32,9 @@ export class Engine {
   }
 
   private read(l: string) {
-    const s = l.match(/ score (cp|mate) (-?\d+)(?! \w*bound).*? pv (.+)/);
-    if (s) this.last = { cp: s[1] === 'cp' ? +s[2] : Math.sign(+s[2]) * 10000, mate: s[1] === 'mate' ? +s[2] : 0, pv: s[3].trim().split(' ') };
+    const s = l.match(/ score (cp|mate) (-?\d+)\b( \w*bound)?.*? pv (.+)/);
+    // "lowerbound"/"upperbound" é nota provisória (busca cortada no meio): só serve se não houver outra.
+    if (s) { if (!s[3] || !this.last.pv.length) this.last = { cp: s[1] === 'cp' ? +s[2] : Math.sign(+s[2]) * 10000, mate: s[1] === 'mate' ? +s[2] : 0, pv: s[4].trim().split(' ') }; }
     else if (l.startsWith('bestmove')) this.done?.(this.last);
   }
 

@@ -17,7 +17,7 @@ const finished = (p) => p.waitForFunction(() => document.querySelector('.g-kind'
     await p.fill('#g-user', 'ninguem'); await p.click('[data-op=pull]'); await p.waitForFunction(() => /não conhece/.test(document.querySelector('.g-say').textContent));
     const t0 = Date.now(); await p.fill('#g-user', 'JogadorTeste'); await p.click('[data-op=pull]'); await p.waitForSelector('[data-op=halt]'); await shot(p, 'analisando'); await finished(p); console.log(`   8 partidas analisadas em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     const db = () => p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('chessken'); r.onsuccess = () => { r.result.transaction('partidas').objectStore('partidas').getAll().onsuccess = (e) => ok(e.target.result); }; }));
-    const all = await db(); assert.equal(all.length, 8); assert(all.every((g) => g.slips && g.win.length === g.sans.length + 1));
+    const all = await db(); assert.equal(all.length, 8); assert(all.every((g) => g.slips && g.v && g.win.length === g.sans.length + 1));
     // A ordem na tela é a do custo real, não a da gravidade.
     const cost = {}, raw = {}; for (const g of all) for (const s of g.slips) { cost[s.kind] = (cost[s.kind] ?? 0) + s.loss * s.kept; raw[s.kind] = (raw[s.kind] ?? 0) + s.loss; }
     assert.deepEqual(await p.locator('[data-op=kind]').evaluateAll((x) => x.map((y) => y.dataset.arg)), Object.keys(cost).sort((a, z) => cost[z] - cost[a]));
@@ -50,5 +50,18 @@ const finished = (p) => p.waitForFunction(() => document.querySelector('.g-kind'
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 393); await p.locator('[data-op=kind]').first().tap(); await p.locator('[data-op=hit]').first().tap(); await p.waitForTimeout(300); await shot(p, 'fone-rever');
     const bd = await p.locator('#board').boundingBox(), o = await p.locator('#games').boundingBox(); assert(o.y >= bd.y + bd.height); assert(bd.width >= 280, 'tabuleiro ' + bd.width); assert.deepEqual(errors, []); console.log('ok partidas no celular');
   };
-  await Promise.all([pc(), fone()]); await b.close();
+  // Base de 500: a leitura e a tela não podem travar; análise de versão antiga é refeita; relatório com blocos de 50.
+  const grande = async () => {
+    const c = await b.newContext({ viewport: { width: 1280, height: 800 } }), p = await c.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(20000);
+    const many = Array.from({ length: 500 }, (_, i) => { const g = games[i % 8]; return { ...g, url: `https://www.chess.com/game/live/${50000 + i}`, end_time: g.end_time - i * 40000 }; }); 
+    await c.route('https://api.chess.com/**', (r) => { const u = r.request().url(), body = u.endsWith('/archives') ? { archives: ['https://api.chess.com/pub/player/jogadorteste/games/2026/12'] } : { games: many }; r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) }); });
+    await p.goto(URL_); assert.equal(await p.inputValue('#g-want'), '500'); await p.fill('#g-user', 'JogadorTeste');
+    await p.evaluate(() => { window.gap = 0; let t = performance.now(); const f = () => { const n = performance.now(); window.gap = Math.max(window.gap, n - t); t = n; requestAnimationFrame(f); }; f(); });
+    const t0 = Date.now(); await p.click('[data-op=pull]'); await p.waitForFunction(() => /500 partidas novas/.test(document.querySelector('.g-say').textContent)); console.log(`   500 partidas lidas em ${((Date.now() - t0) / 1000).toFixed(1)} s, maior travada ${Math.round(await p.evaluate(() => window.gap))} ms`);
+    await p.waitForFunction(() => /Falta/.test(document.querySelector('.op-today p').textContent)); await shot(p, 'grande'); await p.click('[data-op=halt]'); await p.waitForSelector('[data-op=work]'); assert.equal(await p.locator('#g-want').count(), 0);
+    // Completa a base com análises prontas e reabre.
+    await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('chessken'); r.onsuccess = () => { const s = r.result.transaction('partidas', 'readwrite'), o = s.objectStore('partidas'); o.getAll().onsuccess = (e) => { const l = e.target.result, d = l.filter((g) => g.v); l.forEach((g, i) => { if (!g.v) { const m = d.find((x) => x.sans.join() === g.sans.join()); if (m) o.put({ ...g, slips: m.slips, win: m.win, v: m.v }); } }); }; s.oncomplete = ok; }; }));
+    const t1 = Date.now(); await p.reload(); await p.waitForSelector('.g-kind'); console.log(`   relatório de 500 aberto em ${Date.now() - t1} ms`); await p.waitForSelector('text=Sua evolução'); await p.locator('h3', { hasText: 'Sua evolução' }).evaluate((e) => e.scrollIntoView()); await shot(p, 'evolucao'); assert.deepEqual(errors, []); console.log('ok base de 500');
+  };
+  const only = process.env.SO; await Promise.all([pc, fone, grande].filter((f) => !only || only === f.name).map((f) => f())); await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
