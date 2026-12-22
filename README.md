@@ -28,4 +28,6 @@ Sons de madeira: Impact Sounds, de Kenney (CC0).
 
 `tools/gravador.html`: gravador guiado (PC) para criar sons a partir de um tabuleiro real. Abra com duplo clique. Depois, `python3 -I tools/preparar-sons.py sons-chessken.zip` corta e nivela; os tempos de cada batida estão no script e valem para o pacote atual.
 
-Nomes das aberturas: lichess-org/chess-openings (CC0). O planejamento está em `PLANO.md`.
+Nomes das aberturas: lichess-org/chess-openings (CC0). Frequências dos lances: 50.799 partidas públicas do Lichess (CC0) entre jogadores abaixo de 1600; refaça com `tools/frequencias.py` depois de mudar `courses.txt`.
+
+Em `courses.txt`, `##` abre uma seção, `@` marca o lance do adversário que dá nome à linha, `?` um erro dele e `?!` uma imprecisão. O planejamento está em `PLANO.md`.

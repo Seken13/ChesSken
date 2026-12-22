@@ -1,10 +1,18 @@
 import rows from './data/openings.json';
+import freqs from './data/freq.json';
 import coursesText from './data/courses.txt?raw';
 import type { Color } from './pieces';
 
 /** Aberturas nomeadas (lichess-org/chess-openings, CC0) e os repertórios prontos do ChesSken. */
 export interface Named { eco: string; name: string; en: string; moves: string[] }
-export interface Line { name: string; moves: string[]; notes?: Record<number, string> }
+export interface Line {
+  name: string; moves: string[]; notes?: Record<number, string>;
+  section?: string;
+  /** Lance do adversário que é o erro desta linha, e se é só uma imprecisão. */
+  err?: number; mild?: boolean;
+  /** Lance do adversário que dá nome à linha. */
+  key?: number;
+}
 export interface Course { id: string; color: Color; name: string; about: string; lines: Line[] }
 
 const parse = (row: string): Named => { const [eco, en, name, sans] = row.split('|'); return { eco, en, name, moves: sans.split(' ') }; };
@@ -40,20 +48,35 @@ export function search(text: string, limit = 40): Named[] {
 
 /** Lê "e4 {comentário} e5 ..." */
 export function parseLine(name: string, text: string): Line {
-  const moves: string[] = [], notes: Record<number, string> = {};
+  const moves: string[] = [], notes: Record<number, string> = {}, line: Line = { name, moves, notes };
   for (const [, note, san] of text.matchAll(/\{([^}]*)\}|(\S+)/g)) {
-    if (san) moves.push(san); else notes[moves.length - 1] = note;
+    if (!san) { notes[moves.length - 1] = note; continue; }
+    if (san.endsWith('?') || san.endsWith('?!')) { line.err = line.key = moves.length; line.mild = san.endsWith('!'); }
+    if (san.endsWith('@')) line.key = moves.length;
+    moves.push(san.replace(/[?!@]/g, ''));
   }
-  return { name, moves, notes };
+  return line;
+}
+
+const FREQ = freqs as Record<string, number[]>;
+/** Chance (%) de a linha aparecer numa partida; serve para ensinar primeiro o que mais acontece. */
+export const reach = (l: Line) => FREQ[l.moves.join(' ')]?.[0] ?? 0;
+/** De cada 100 adversários do nível, quantos jogam o lance `ply` nesta posição. Indefinido sem dados suficientes. */
+export function share(l: Line, ply: number): number | undefined {
+  const v = FREQ[l.moves.join(' ')]?.[1 + (ply >> 1)];
+  return v === undefined || v < 0 ? undefined : v;
 }
 
 export const COURSES: Course[] = [];
+let section = '';
 for (const l of coursesText.split('\n')) {
-  if (l.startsWith('#')) {
+  if (l.startsWith('##')) section = l.slice(2).trim();
+  else if (l.startsWith('#')) {
+    section = '';
     const [id, color, name, about] = l.slice(1).split('|').map((s) => s.trim());
     COURSES.push({ id, color: color as Color, name, about, lines: [] });
   } else if (l.trim()) {
     const i = l.indexOf(':');
-    COURSES.at(-1)!.lines.push(parseLine(l.slice(0, i), l.slice(i + 1)));
+    COURSES.at(-1)!.lines.push({ ...parseLine(l.slice(0, i), l.slice(i + 1)), section });
   }
 }

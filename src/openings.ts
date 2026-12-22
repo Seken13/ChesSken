@@ -1,6 +1,6 @@
 import type { Move, Square } from 'chess.js';
 import type { Mark } from './board';
-import { COURSES, nameOf, search, type Line, type Named } from './book';
+import { COURSES, nameOf, reach, search, share, type Line, type Named } from './book';
 import type { Saved } from './game';
 import type { Code, Color, Kind } from './pieces';
 
@@ -48,16 +48,26 @@ export function createOpenings(el: HTMLElement, host: Host) {
   let kept: ReturnType<Host['snapshot']> | undefined;
   let draw: () => void = () => {};
   let onMove: ((from: Square, to: Square, promotion?: Kind) => void) | undefined;
+  let only: '' | 'main' | 'err' = '';
+  const opened = new Set<string>();
   let canStep = false, token = 0, query = '', primary: (() => void) | undefined;
   const actions = new Map<string, (arg: string) => void>();
 
-  const load = () => { data = { ...data, ...(host.store.get<Data>('aberturas') ?? {}) }; };
+  const load = () => { data = migrate({ ...data, ...(host.store.get<Data>('aberturas') ?? {}) }); };
+  /** A Italiana virou parte do repertório completo de 1.e4. */
+  const migrate = (d: Data): Data => ({ ...d, active: [...new Set(d.active.map((id) => (id === 'italiana' ? 'e4' : id)))] });
   const save = () => host.store.set('aberturas', data);
   const reps = (): Rep[] => [...COURSES.filter((c) => data.active.includes(c.id)), ...data.own];
   const prog = (r: Rep, l: Line): Progress | undefined => data.progress[idOf(r, l)];
   const isDue = (r: Rep, l: Line) => { const p = prog(r, l); return !!p && p.due <= today(); };
   const dueItems = (list = reps()): Item[] => list.flatMap((rep) => rep.lines.filter((l) => isDue(rep, l)).map((line) => ({ rep, line, mode: 'quiz' as const })));
-  const newItems = (list = reps()): Item[] => list.flatMap((rep) => rep.lines.filter((l) => !prog(rep, l)).map((line) => ({ rep, line, mode: 'learn' as const })));
+  const newItems = (list = reps()): Item[] => list.flatMap((rep) => rep.lines.filter((l) => !prog(rep, l)).map((line) => ({ rep, line, mode: 'learn' as const }))).sort((a, b) => rank(b) - rank(a));
+  /** As próprias linhas primeiro; depois, o que mais aparece nas partidas. */
+  const rank = (i: Item) => (i.rep.own ? 1000 : reach(i.line));
+  const isErr = (l: Line) => l.err !== undefined;
+  const tag = (l: Line) => (isErr(l) ? `<i class="op-err">${l.mild ? 'Imprecisão' : 'Erro'}</i>` : '');
+  /** "26 em cada 100 jogam isso" no lance do adversário. */
+  const often = (l: Line, ply: number) => { const n = share(l, ply); return n === undefined ? '' : n < 1 ? 'Menos de 1 em cada 100 joga isso.' : `${n} em cada 100 ${n === 1 ? 'joga' : 'jogam'} isso.`; };
   const streak = () => { let d = today(), n = 0; const s = new Set(data.days); if (!s.has(d)) d--; while (s.has(d--)) n++; return n; };
 
   /** Lances numerados, na notação escolhida nos ajustes. */
@@ -126,7 +136,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
           const d = JSON.parse(el.querySelector<HTMLTextAreaElement>('#op-data')!.value) as Data;
           const okReps = Array.isArray(d.own) && d.own.every((r) => typeof r.id === 'string' && typeof r.name === 'string' && /^[wb]$/.test(r.color) && Array.isArray(r.lines) && r.lines.every((l) => typeof l.name === 'string' && Array.isArray(l.moves) && l.moves.every((m) => /^[\w=+#-]{2,8}$/.test(m))));
           if (!okReps || !Array.isArray(d.active) || !Array.isArray(d.days) || typeof d.progress !== 'object' || !d.progress) throw 0;
-          data = { active: d.active, own: d.own, progress: d.progress, days: d.days };
+          data = migrate({ active: d.active, own: d.own, progress: d.progress, days: d.days });
           save();
           home();
         } catch { b.textContent = 'Texto inválido'; }
@@ -144,23 +154,31 @@ export function createOpenings(el: HTMLElement, host: Host) {
     host.orient(rep.color);
     host.show(common(rep));
     let sure = false;
+    const errs = rep.lines.some(isErr), pick = () => (only && errs ? rep.lines.filter((l) => isErr(l) === (only === 'err')) : rep.lines);
     screen('list', () => {
-      const due = rep.lines.filter((l) => isDue(rep, l)).length, fresh = rep.lines.filter((l) => !prog(rep, l)).length;
+      const shown = pick(), due = shown.filter((l) => isDue(rep, l)).length, fresh = shown.filter((l) => !prog(rep, l)).length;
+      const row = (l: Line) => {
+        const p = prog(rep, l), wait = p ? p.due - today() : 0, k = l.key ?? 0, f = l.key === undefined ? '' : often(l, k);
+        return `<button class="op-row" data-op="line" data-arg="${rep.lines.indexOf(l)}"><span><b>${tag(l)}${words(l.name)}</b><small>${sans(l.moves.slice(0, k ? k + 1 : 12), k > 5 ? k - 3 : 0)}${f ? `<br>${f}` : ''}</small></span><span class="op-lv" aria-label="Nível ${p?.level ?? 0} de 7">${p ? (wait > 0 ? `${wait} d` : 'hoje') : 'nova'}<u style="--l:${(p?.level ?? 0) / 7}"></u></span></button>`;
+      };
+      const groups = [...new Set(rep.lines.map((l) => l.section ?? ''))];
       return `${back('home', `${dot(rep.color)}${esc(rep.name)}`)}
         ${rep.about ? `<p class="op-note">${words(rep.about)}</p>` : ''}
-        ${added() ? `${due ? btn('review', `Revisar ${plural(due, 'linha', 'linhas')}`, 'primary') : ''}${fresh ? btn('learn', 'Aprender próxima linha', due ? 'secondary' : 'primary') : ''}${fresh < rep.lines.length ? btn('all', 'Treinar todas as aprendidas') : ''}` : btn('add', 'Adicionar ao meu repertório', 'primary')}
-        <h3>${plural(rep.lines.length, 'linha', 'linhas')}</h3>
-        ${rep.lines.map((l, i) => {
-          const p = prog(rep, l), wait = p ? p.due - today() : 0;
-          return `<button class="op-row" data-op="line" data-arg="${i}"><span><b>${words(l.name)}</b><small>${sans(l.moves.slice(0, 12))}</small></span><span class="op-lv" aria-label="Nível ${p?.level ?? 0} de 7">${p ? (wait > 0 ? `${wait} d` : 'hoje') : 'nova'}<u style="--l:${(p?.level ?? 0) / 7}"></u></span></button>`;
+        ${added() ? `${due ? btn('review', `Revisar ${plural(due, 'linha', 'linhas')}`, 'primary') : ''}${fresh ? btn('learn', 'Aprender próxima linha', due ? 'secondary' : 'primary') : ''}${fresh < shown.length ? btn('all', 'Treinar todas as aprendidas') : ''}` : btn('add', 'Adicionar ao meu repertório', 'primary')}
+        ${errs ? `<div class="op-filter" role="group" aria-label="Mostrar">${[['', 'Tudo'], ['main', 'Linhas'], ['err', 'Erros']].map(([k, n]) => `<button data-op="only" data-arg="${k}" aria-pressed="${only === k}">${n}</button>`).join('')}</div>` : `<h3>${plural(rep.lines.length, 'linha', 'linhas')}</h3>`}
+        ${groups.map((g) => {
+          const ls = shown.filter((l) => (l.section ?? '') === g);
+          return !ls.length ? '' : !g ? ls.map(row).join('') : `<details class="op-sec" data-sec="${esc(rep.id + g)}"${opened.has(rep.id + g) ? ' open' : ''}><summary><b>${words(g)}</b><small>${ls.filter((l) => prog(rep, l)).length} de ${ls.length}</small></summary>${ls.map(row).join('')}</details>`;
         }).join('')}
+        ${errs ? '<p class="op-note op-src">Frequências de 50 mil partidas do Lichess entre jogadores abaixo de 1600 lá, próximo do seu nível.</p>' : ''}
         ${added() ? btn('remove', sure ? 'Confirmar: remover do repertório' : 'Remover do meu repertório', 'op-quiet') : ''}`;
     }, {
       home,
       add: () => { data.active.push(rep.id); save(); draw(); },
-      review: () => session(dueItems([rep])),
-      learn: () => session(newItems([rep]).slice(0, 1)),
-      all: () => session(rep.lines.filter((l) => prog(rep, l)).map((line) => ({ rep, line, mode: 'quiz' as const }))),
+      only: (k) => { only = k as typeof only; draw(); },
+      review: () => session(dueItems([{ ...rep, lines: pick() }])),
+      learn: () => session(newItems([{ ...rep, lines: pick() }]).slice(0, 1)),
+      all: () => session(pick().filter((l) => prog(rep, l)).map((line) => ({ rep, line, mode: 'quiz' as const }))),
       line: (i) => view(rep, rep.lines[+i], added()),
       remove: () => {
         if (!sure) { sure = true; draw(); return; }
@@ -180,15 +198,30 @@ export function createOpenings(el: HTMLElement, host: Host) {
   }
 
   // ---------- ver uma linha ----------
-  function view(rep: Rep, line: Line, added: boolean) {
+  function view(rep: Rep, line: Line, added: boolean, start = 0) {
     host.orient(rep.color);
-    host.show(line.moves, 0);
+    host.show(line.moves, start);
+    /** O que mais o adversário pode jogar aqui, segundo o repertório. */
+    const others = (p: number) => {
+      if (p % 2 !== (rep.color === 'w' ? 1 : 0)) return [];
+      const here = line.moves.slice(0, p).join(' '), seen = new Map<string, Line>();
+      for (const l of rep.lines) {
+        const m = l.moves[p];
+        if (!m || m === line.moves[p] || l.moves.slice(0, p).join(' ') !== here) continue;
+        // Entre as linhas com o mesmo lance, fica a que o tem como assunto.
+        if (!seen.has(m) || l.key === p) seen.set(m, l);
+      }
+      return [...seen].sort((a, b) => (share(b[1], p) ?? 0) - (share(a[1], p) ?? 0));
+    };
     screen('board', () => {
       const p = host.ply();
-      return `${back('rep', words(line.name))}<p class="op-say">${p ? `<b>${sans(line.moves.slice(0, p), p - 1)}</b>${words(line.notes?.[p - 1] ?? '')}` : 'Use as setas para ver os lances.'}</p>
+      const his = p > 0 && (p % 2 === 1) !== (rep.color === 'w'), alt = others(p);
+      return `${back('rep', words(line.name))}<p class="op-say">${p ? `<b>${line.err === p - 1 ? tag(line) : ''}${sans(line.moves.slice(0, p), p - 1)}</b>${words(line.notes?.[p - 1] ?? '')} ${his ? often(line, p - 1) : ''}` : 'Use as setas para ver os lances.'}</p>
+        ${alt.length ? `<div class="op-alt"><small>${line.moves[p] ? 'E se ele jogar outra coisa?' : 'Ele pode responder:'}</small>${alt.map(([m, l]) => `<button data-op="alt" data-arg="${rep.lines.indexOf(l)}" class="${l.err === p ? 'bad' : ''}" ${l.err === p ? 'title="É um erro: veja como aproveitar"' : ''}>${sans([...line.moves.slice(0, p), m], p)}${l.err === p ? '?' : ''}</button>`).join('')}</div>` : ''}
         <div class="op-two">${added ? btn('train', prog(rep, line) ? 'Treinar esta linha' : 'Aprender esta linha', 'primary') : btn('add', 'Adicionar ao repertório', 'primary')}${rep.own ? btn('drop', 'Excluir linha') : ''}</div>`;
     }, {
       rep: () => detail(rep.id),
+      alt: (i) => view(rep, rep.lines[+i], added, host.ply() + 1),
       add: () => { data.active.push(rep.id); save(); view(rep, line, true); },
       train: () => session([{ rep, line, mode: prog(rep, line) ? 'quiz' : 'learn' }]),
       drop: () => {
@@ -268,7 +301,9 @@ export function createOpenings(el: HTMLElement, host: Host) {
       screen('board', () => {
         const ply = host.ply();
         const title = it.mode === 'learn' ? 'Aprendendo' : it.repeat ? 'Mais uma vez' : 'De memória';
-        return `<div class="op-head"><button class="icon" data-op="quit" aria-label="Sair do treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>${words(line.name)}</h2><small>${at + 1} de ${items.length}</small></div>
+        // De memória, o nome não entrega que vem um erro: na partida ninguém avisa.
+        const name = it.mode === 'quiz' && !done && rep.lines.some(isErr) ? rep.name : line.name;
+        return `<div class="op-head"><button class="icon" data-op="quit" aria-label="Sair do treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>${words(name)}</h2><small>${at + 1} de ${items.length}</small></div>
           <div class="op-bar"><i style="width:${(ply / moves.length) * 100}%"></i></div>
           <p class="op-say" role="status">${say || `<b>${title}</b>${esc(rep.name)}`}</p>
           <div class="op-two">${done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Já conheço, testar') : btn('hint', helped ? 'Mostrar o lance' : 'Dica')}</div>`;
@@ -305,7 +340,8 @@ export function createOpenings(el: HTMLElement, host: Host) {
       const guide = () => {
         const i = host.ply(), m = host.resolve(moves[i]);
         if (m) host.mark([{ from: m.from, to: m.to, color: GREEN }]);
-        say = `<b>Jogue ${sans(moves.slice(0, i + 1), i)}</b>${words(line.notes?.[i] ?? '')}`;
+        const go = `ogue ${sans(moves.slice(0, i + 1), i)}`, note = words(line.notes?.[i] ?? '');
+        say = line.err === i - 1 ? `<b>${tag(line)}Ele jogou ${sans(moves.slice(0, i), i - 1)}· j${go}</b>${words(line.notes?.[i - 1] ?? '')} ${note} ${often(line, i - 1)}` : `<b>J${go}</b>${note}`;
       };
       onMove = (from, to, promotion) => {
         const i = host.ply(), m = host.resolve(moves[i]);
@@ -315,7 +351,8 @@ export function createOpenings(el: HTMLElement, host: Host) {
           if (it.mode === 'quiz') { times.push({ ms: performance.now() - since, label: `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${host.text(moves[i], rep.color)}` }); if (!misses && !helped) right++; }
           host.commit(from, to, promotion);
           const note = line.notes?.[i];
-          say = it.mode === 'quiz' && note ? `<b>${sans(moves.slice(0, i + 1), i)}</b>${words(note)}` : it.mode === 'learn' ? say : '<b>Certo</b>';
+          say = it.mode === 'quiz' && line.err === i - 1 && !misses && !helped ? `<b>${line.mild ? 'Imprecisão aproveitada' : 'Erro aproveitado'}</b>${words(line.notes?.[i - 1] ?? '')} ${words(note ?? '')}`
+            : it.mode === 'quiz' && note ? `<b>${sans(moves.slice(0, i + 1), i)}</b>${words(note)}` : it.mode === 'learn' ? say : '<b>Certo</b>';
           draw();
           step();
           return;
@@ -370,6 +407,10 @@ export function createOpenings(el: HTMLElement, host: Host) {
   }
 
   // ---------- eventos ----------
+  el.addEventListener('toggle', (e) => {
+    const d = e.target as HTMLDetailsElement;
+    if (d.dataset.sec) { if (d.open) opened.add(d.dataset.sec); else opened.delete(d.dataset.sec); }
+  }, true);
   el.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-op]');
     if (b) actions.get(b.dataset.op!)?.(b.dataset.arg ?? '');

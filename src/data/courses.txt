@@ -1,11 +1,204 @@
-# italiana | w | Abertura Italiana | Desenvolvimento rápido e pressão em f7. Ótima base contra 1...e5.
-Giuoco Pianissimo: e4 e5 Nf3 {Ataca o peão de e5 e desenvolve.} Nc6 Bc4 {O bispo mira f7, o ponto mais fraco das pretas.} Bc5 c3 {Prepara d4 para tomar o centro.} Nf6 d3 {Sem pressa: protege e4 e abre o bispo de c1.} d6 O-O O-O Re1 {Reforça e4 e libera f1 para o cavalo.} a6 Bb3 {Recua antes de ser atacado por ...Na5 ou ...b5.} Ba7 h3 {Evita a cravada ...Bg4.} h6 Nbd2 {Rumo a f1 e g3, perto do rei adversário.}
-Dois Cavalos tranquilo: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 {Defende e4 e evita as complicações de Ng5.} Be7 O-O O-O Re1 d6 a4 {Ganha espaço e abre a2 para o bispo.} Na5 Ba2 {Guarda o bispo na diagonal boa.} c5 c3 {Tira a casa d4 do cavalo e prepara d4.}
-Punindo ...d5 cedo: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 d5 exd5 {Aceite a troca: o cavalo de d5 fica exposto.} Nxd5 Qb3 {Ataque duplo em d5 e f7.} Nb6 Bxf7+ {Ganha um peão e tira o roque das pretas.}
-Contra a Philidor: e4 e5 Nf3 d6 d4 {Aproveite o jogo passivo e tome o centro.} exd4 Nxd4 Nf6 Nc3 {Defende e4 desenvolvendo.} Be7 Be2 O-O O-O
-Contra a Petroff: e4 e5 Nf3 Nf6 Nxe5 d6 Nf3 {Nunca Nxf7 aqui: volte com calma.} Nxe4 d4 {Agora o centro é seu e o cavalo de e4 é alvo.} d5 Bd3 Nc6 O-O Be7 c4 {Ataca a base do cavalo.}
-Contra ...h6: e4 e5 Nf3 Nc6 Bc4 h6 d4 {...h6 perdeu tempo: abra o centro.} exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 {Troca para livrar e4 da pressão.} bxc6 O-O {Rei seguro primeiro; o peão de e4 está bem compensado.}
-Contra o truque ...Nd4: e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 {Não tome em e5: Qg5 seria a armadilha.} exd4 O-O {Você já está mais desenvolvido.} d6 c3 {Ataca o peão avançado e abre linhas.} dxc3 Nxc3 Nf6 Qb3 {Mira f7 e b7 ao mesmo tempo.}
+# e4 | w | 1.e4 completo | Italiana contra 1...e5 e respostas prontas para todas as defesas comuns, com os erros que mais aparecem.
+## 1...e5: Italiana
+Giuoco Pianissimo: e4 e5 Nf3 {Ataca o peão de e5 e desenvolve.} Nc6 Bc4 {O bispo mira f7, o ponto mais fraco das pretas.} Bc5 c3 {Prepara d4 para tomar o centro.} Nf6@ d3 {Sem pressa: protege e4 e abre o bispo de c1.} d6 O-O O-O Re1 {Reforça e4 e libera f1 para o cavalo.} a6 Bb3 {Recua antes de ser atacado por ...Na5 ou ...b5.} Ba7 h3 {Evita a cravada ...Bg4.} h6 Nbd2 {Rumo a f1 e g3, perto do rei adversário.}
+Italiana com ...d6: e4 e5 Nf3 Nc6 Bc4 Bc5 c3 d6@ d4 {Sem ...Nf6 atacando e4, tome o centro já.} exd4 cxd4 {Dois peões no centro, com tempo no bispo.} Bb6 Nc3 {Defende o centro e desenvolve.} Nf6 O-O {Rei seguro antes de avançar.}
+Dois Cavalos tranquilo: e4 e5 Nf3 Nc6 Bc4 Nf6@ d3 {Defende e4 e evita as complicações de Ng5.} Be7 O-O O-O Re1 d6 a4 {Ganha espaço e abre a2 para o bispo.} Na5 Ba2 {Guarda o bispo na diagonal boa.} c5 c3 {Tira a casa d4 do cavalo e prepara d4.}
+Dois Cavalos com ...d5: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 d5@ exd5 Nxd5 O-O {Rei seguro: agora a torre vem a e1 atacar e5.} Be7 Re1 {O peão de e5 é o alvo.} O-O Nxe5 {O peão caiu.} Nxe5 Rxe5
+Contra ...h6: e4 e5 Nf3 Nc6 Bc4 h6@ d4 {...h6 perdeu tempo: abra o centro.} exd4 Nxd4 Nf6 Nc3 Bb4 Nxc6 {Troca para livrar e4 da pressão.} bxc6 O-O {Rei seguro primeiro; o peão de e4 está bem compensado.}
+...h6 e troca em d4: e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 Nxd4 Nxd4@ Qxd4 {A dama no centro: nenhum cavalo pode expulsá-la.} d6 Nc3 Nf6 Bf4 {Prepara O-O-O e o avanço e5.}
+Contra ...d6: e4 e5 Nf3 Nc6 Bc4 d6@ d4 {Centro inteiro, porque as pretas foram passivas.} exd4 Nxd4 Nf6 Nc3 Be7 O-O
+Contra ...a6: e4 e5 Nf3 Nc6 Bc4 a6@ d4 {Outro lance lento: abra o jogo.} exd4 Nxd4 Nf6 Nc3
+Contra o truque ...Nd4: e4 e5 Nf3 Nc6 Bc4 Nd4@ Nxd4 {Não tome em e5: Qg5 seria a armadilha.} exd4 O-O {Você já está mais desenvolvido.} d6 c3 {Ataca o peão avançado e abre linhas.} dxc3 Nxc3 Nf6 Qb3 {Mira f7 e b7 ao mesmo tempo.}
+...h6 contra a Italiana: e4 e5 Nf3 Nc6 Bc4 Bc5 c3 h6? {Gasta um tempo e deixa você dominar o centro.} d4 {O avanço que c3 preparou.} exd4 cxd4 {Ataca o bispo.} Bb4+ Nc3 {Bloqueia desenvolvendo.} Nf6 e5 {Expulsa o cavalo; seu centro manda no jogo.}
+...d5 cedo na Italiana: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 d5? {Abre o centro sem ter roque nem defesa em d5.} exd5 {Aceite a troca: o cavalo de d5 fica exposto.} Nxd5 Qb3 {Ataque duplo em d5 e f7.} Nb6 Bxf7+ {Ganha um peão e tira o roque das pretas.}
+...Ng4 apressado: e4 e5 Nf3 Nc6 Bc4 Nf6 d3 Bc5 c3 Ng4? {Ataca f2 com duas peças e o resto dormindo. Não se assuste.} d4 {Fecha a diagonal do bispo e ataca.} exd4 cxd4 Bb4+ Nc3 {O ataque acabou, e o centro é seu. Depois, h3 expulsa o cavalo.}
+...Bc5 deixa f7 aberto: e4 e5 Nf3 Nc6 Bc4 h6 d4 exd4 Nxd4 Bc5? {O bispo fica sem defesa: dá para ganhar com xeque.} Bxf7+ {Atrai o rei.} Kxf7 Qh5+ {Xeque e ataque ao bispo de c5.} g6 Qxc5 {Um peão a mais e o rei preto exposto. Siga com Be3 e O-O.}
+...Nxd4 perde o jogo: e4 e5 Nf3 Nc6 Bc4 h6 d4 Nxd4? {Tira o defensor de e5.} Nxe5 {Ataca f7 com cavalo e bispo.} Ne6 Bxe6 {Tira o último defensor.} fxe6 Qh5+ {O rei não tem abrigo.} Ke7 Ng6+ {Expulsa o rei de novo, e a torre de h8 também está atacada.} Kf6 e5+ {Não tome a torre ainda. Depois de ...Kf7, qualquer lance do cavalo dá xeque descoberto.}
+...Qg5 contra você: e4 e5 Nf3 Nc6 Bc4 Nd4 Nxd4 Qg5? {Tenta a armadilha, mas não tomou o cavalo.} Nf3 {Salva o cavalo e ataca a dama. Peça a mais.} Qxg2 Rg1 {Expulsa a dama.} Qh3 Bxf7+ {Se ...Kxf7, Ng5+ ganha a dama.}
+...f6 enfraquece tudo: e4 e5 Nf3 Nc6 Bc4 f6? {Abre a diagonal do seu bispo: as pretas não vão conseguir rocar.} d4 {Abra o centro contra o rei preso.} exd4 Nxd4 {Ameaça Qh5+.} Nxd4 Qxd4 {Desenvolva e siga com Nc3 e O-O; o rei preto fica no meio.}
+...Be6 bloqueando: e4 e5 Nf3 Nc6 Bc4 d6 d4 Be6? {Tenta trocar os bispos, mas permite um garfo.} d5 {Garfo de peão: ataca bispo e cavalo. Ganha uma peça.} Bd7 dxc6 Bxc6 Nc3 {Peça a mais. Troque peças e siga simples.}
+## 1...e5 sem 2...Nc6
+Contra a Philidor: e4 e5 Nf3 d6@ d4 {Aproveite o jogo passivo e tome o centro.} exd4 Nxd4 Nf6 Nc3 {Defende e4 desenvolvendo.} Be7 Be2 O-O O-O
+Philidor com ...c5: e4 e5 Nf3 d6 d4 exd4 Nxd4 c5@ Bb5+ {Xeque antes de recuar: troca o defensor de d6.} Bd7 Bxd7+ Qxd7 Nf3 {O peão de d6 ficou fraco e atrasado: é o seu alvo.}
+Philidor com ...Nc6: e4 e5 Nf3 d6 d4 Nc6@ dxe5 dxe5 Qxd8+ {Tira o roque das pretas.} Kxd8 Nc3 {Desenvolva com calma. Se ele tomar com o cavalo, Nxe5 ganha um peão.}
+Philidor com ...Bg4: e4 e5 Nf3 d6 d4 Bg4@ dxe5 {Ameaça ganhar o peão de e5.} Bxf3 Qxf3 dxe5 Bc4 {Ameaça mate em f7.} Qf6 Qb3 {Mira b7 e f7 de uma vez.}
+Contra a Petroff: e4 e5 Nf3 Nf6@ Nxe5 d6 Nf3 {Nunca Nxf7 aqui: volte com calma.} Nxe4 d4 {Agora o centro é seu e o cavalo de e4 é alvo.} d5 Bd3 Nc6 O-O Be7 c4 {Ataca a base do cavalo.}
+Contra 2...d5: e4 e5 Nf3 d5@ exd5 Qxd5 Nc3 {Desenvolve atacando a dama.} Qa5 Bc4 {Mira f7 e prepara o roque.}
+Contra 2...Bd6: e4 e5 Nf3 Bd6@ d4 {O bispo trava as próprias peças pretas: abra o jogo.} exd4 Nxd4 Nf6 Nf5 {Ataca o bispo de d6 e o peão de g7.}
+...Nf6 e Qb3 (Philidor): e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6? {Defende o mate, mas esquece b7. É a famosa partida de Morphy.} Qb3 {Ataque duplo em f7 e b7.} Qe7 Qxb7 {Peão a mais e a torre de a8 atacada.} Qb4+ Qxb4 {Ele salva a torre trocando as damas.} Bxb4+ Bd2 {Final com um peão a mais.}
+...dxe5 perde um peão: e4 e5 Nf3 d6 d4 Bg4 dxe5 dxe5? {O bispo de g4 já não crava nada depois da troca de damas.} Qxd8+ {Troca as damas e tira o roque.} Kxd8 Nxe5 {Peão a mais, atacando g4 e f7.} Be6 Nc3 {Desenvolva e troque peças: o final é seu.}
+...f6 na Philidor: e4 e5 Nf3 d6 d4 f6? {Abre a diagonal até o rei.} Bc4 {O bispo toma conta da diagonal e impede o roque.} Nc6 c3 {Segura o centro.} Bg4 Qb3 {De novo f7 e b7: ameaça Bxg8 e Qxb7.}
+...f5 na Philidor: e4 e5 Nf3 d6 d4 f5? {Abre o próprio rei.} exf5 Bxf5 dxe5 {Abre a coluna e a diagonal.} dxe5 Qxd8+ {Simplifica.} Kxd8 Nxe5 {Peão a mais e rei no centro.}
+2...f6 (Damiano): e4 e5 Nf3 f6? {Não defende e5 de verdade.} Nxe5 {Sacrifica o cavalo pelo ataque ao rei.} fxe5 Qh5+ {Se ...g6, Qxe5+ ganha a torre.} Ke7 Qxe5+ Kf7 Bc4+ {Todo lance é xeque.} d5 Bxd5+ Kg6 h4 {Ameaça h5+. O rei não escapa.}
+Damiano com ...g6: e4 e5 Nf3 f6 Nxe5 fxe5 Qh5+ g6? {Fecha o xeque e larga a torre.} Qxe5+ {Garfo: rei e torre de h8.} Qe7 Qxh8 {Torre a mais. Se ...Qxe4+, responda Be2 e siga com O-O ou Nc3.}
+...Nxe4 cedo na Petroff: e4 e5 Nf3 Nf6 Nxe5 Nxe4? {O erro mais comum da Petroff: precisava expulsar seu cavalo antes, com ...d6.} Qe2 {Ataca o cavalo de e4.} Nf6 Nc6+ {Xeque descoberto da dama: você ganha a dama preta.} Be7 Nxd8 {Dama a mais. Agora só simplifique.}
+Petroff com ...Qe7: e4 e5 Nf3 Nf6 Nxe5 Qe7@ Nf3 Qxe4+ Be2 {A dama preta saiu cedo: vai perder tempo.} Be7 O-O O-O Nc3 {Ganha tempo na dama.}
+2...Bc5 larga e5: e4 e5 Nf3 Bc5? {Desenvolve, mas não defende e5.} Nxe5 {Peão de graça.} Bxf2+ Kxf2 {Aceite sem medo.} Qh4+ g3 {Bloqueia atacando a dama.} Qxe4 Nf3 {Peça a mais, e a torre de h1 está segura. Siga com Nc3, d4 e Bg2.}
+2...Qf6: e4 e5 Nf3 Qf6? {A dama ocupa a casa do cavalo e vira alvo.} Nc3 {Ameaça Nd5.} c6 d4 {Abra o centro contra a dama exposta.} exd4 Bg5 {Ataca a dama e ganha outro tempo.} Qd6 Nxd4 {Seu jogo está todo pronto; o deles nem começou.}
+2...f5: e4 e5 Nf3 f5? {Abre a diagonal até o rei.} Nxe5 fxe4 Qh5+ {A fraqueza aparece.} g6 Nxg6 {O peão de h7 está cravado na torre: se ...hxg6, Qxh8.} Nf6 Qe5+ Kf7 Nxh8+ {Torre a mais.}
+## 1...c5: Siciliana
+Siciliana com ...Nc6: e4 c5 Nf3 Nc6@ d4 {Abre o jogo: a Siciliana Aberta.} cxd4 Nxd4 Nf6 Nc3 {Defende e4.} d6 Be2 {Simples e sólido.} g6 O-O Bg7 Be3 {Defende d4.} O-O Qd2
+Siciliana com ...e5: e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 e5@ Nb5 {A casa d6 ficou fraca: mire nela.} d6 N1c3 a6 Na3 b5 Nd5 {O cavalo domina o tabuleiro em d5.}
+Siciliana com troca em d4: e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 Nxd4@ Qxd4 {A dama fica forte no centro, e nada a expulsa.} d6 Nc3 Nf6 Bg5 {Desenvolva e prepare O-O-O.}
+Dragão acelerado: e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 g6@ Nc3 Bg7 Be3 {Protege d4 do bispo de g7.} Nf6 Bc4 O-O Bb3 {Evita o truque ...Nxe4 com ...d5.}
+Siciliana com ...d6: e4 c5 Nf3 d6@ d4 cxd4 Nxd4 Nf6 Nc3 a6 Be2 e5 Nb3 Be7 O-O O-O Be3 {Controla d5, a casa fraca das pretas.}
+Dragão: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 g6@ Be2 Bg7 O-O O-O Be3 Nc6 Qd2
+Siciliana com ...e6: e4 c5 Nf3 e6@ d4 cxd4 Nxd4 Nc6 Nc3 a6 Be2 Qc7 O-O Nf6 Be3
+Siciliana com ...a6: e4 c5 Nf3 e6 d4 cxd4 Nxd4 a6@ Bd3 {Protege e4 e mira h7.} Nf6 O-O
+...e6 deixa d5 passar: e4 c5 Nf3 Nc6 d4 e6? {Precisava trocar em d4 primeiro.} d5 {Expulsa o cavalo e ganha espaço.} Na5 d6 {O peão sufoca as pretas: o bispo de f8 e o de c8 não saem.} b6 Nc3 {Desenvolva com calma. Nb5 e e5 reforçam o peão.}
+...e5 depois de ...Nf6: e4 c5 Nf3 Nc6 d4 cxd4 Nxd4 e6 Nc3 e5? {Perde tempo e entrega d6.} Ndb5 {Vai direto para d6.} a6 Nd6+ {Força a troca do bispo bom.} Bxd6 Qxd6 {Par de bispos e casas escuras são seus.}
+2...d5 na Siciliana: e4 c5 Nf3 d5? {Traz a dama para o centro cedo demais.} exd5 Qxd5 Nc3 {Ataca a dama desenvolvendo.} Qd8 d4 {Abra o centro enquanto as pretas estão atrasadas.} cxd4 Qxd4 {Trocar as damas mantém sua vantagem: você tem três peças prontas.}
+...Bg4 e o peão de c5: e4 c5 Nf3 d6 d4 Bg4? {Crava, mas esquece o peão.} dxc5 {Peão de graça.} Qa5+ Nc3 Qxc5 Be3 {Ataca a dama e desenvolve.} Qa5 h3 {Pergunta ao bispo. Depois, Bc4 e O-O.}
+## 1...e6: Francesa
+Francesa do Avanço: e4 e6 d4 d5@ e5 {Ganha espaço e trava o bispo de c8.} c5 c3 {Mantém a corrente de peões.} Nc6 Nf3 Qb6 a3 {Prepara b4 para ganhar espaço.} Nh6 b4 cxd4 cxd4 Nf5 Bb2 {Defende d4, o ponto que as pretas atacam.}
+Francesa com ...Bd7: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Bd7@ Be2 Nge7 O-O
+Francesa com ...d6: e4 e6 d4 d6@ Nf3 Nf6 Bd3 Be7 O-O {Centro perfeito e rei seguro.}
+Francesa com ...b6: e4 e6 d4 b6@ Bd3 {Defende e4 contra o bispo de b7.} Bb7 Nf3 Nf6 Qe2
+Francesa com ...c5: e4 e6 d4 c5@ d5 {Ganha espaço.} exd5 exd5 d6 Nf3 Nf6 c4 {Mantém d5 bem defendido.}
+2...Qh4: e4 e6 d4 Qh4? {A dama sozinha vai ser perseguida.} Bd3 {Defende e4 sem bloquear o cavalo.} Nf6 Nf3 {Ataca a dama.} Qg4 e5 {Ataca o cavalo; h3 vem em seguida contra a dama.}
+2...Nf6 na Francesa: e4 e6 d4 Nf6? {Convida você a ganhar espaço.} e5 {Expulsa o cavalo.} Nd5 c4 {De novo, com tempo.} Nb6 Nc3 {Centro enorme. Continue com Nf3, Bd3 e O-O.}
+...f6 na Francesa: e4 e6 d4 d5 e5 f6? {Enfraquece a diagonal do rei.} Bd3 {Prepara o xeque em h5.} fxe5 Qh5+ {O rei perde o roque.} Kd7 Nf3 {Traz mais uma peça ao ataque. O rei não tem abrigo.}
+...Nxd4 perde peça: e4 e6 d4 d5 e5 c5 c3 Nc6 Nf3 Qb6 a3 cxd4 cxd4 Nxd4? {Conta errado: você defende duas vezes.} Qxd4 {Oferece a troca de damas e fica com a peça.} Qxd4 Nxd4 {Peça a mais no final.}
+## 1...d5: Escandinava
+Dama em a5: e4 d5 exd5 Qxd5 Nc3 {Desenvolve atacando a dama.} Qa5@ d4 Nf6 Nf3 Bf5 Bc4 e6 Bd2 {Prepara um ataque descoberto com o cavalo de c3.} c6 Qe2
+Dama volta para d8: e4 d5 exd5 Qxd5 Nc3 Qd8@ d4 {Já são dois tempos de vantagem.} Nf6 Nf3 Bg4 h3 Bxf3 Qxf3 {Par de bispos e desenvolvimento.}
+Xeque em e5: e4 d5 exd5 Qxd5 Nc3 Qe5+@ Be2 {Bloqueia e prepara Nf3 com tempo na dama.} Bg4 d4 {Outro tempo na dama.} Bxe2 Ngxe2
+Xeque em e6: e4 d5 exd5 Qxd5 Nc3 Qe6+@ Be2 Nf6 Nf3 {O-O e Re1 vão castigar a dama na coluna e.} c6 O-O
+Dama em d6: e4 d5 exd5 Qxd5 Nc3 Qd6@ d4 Nf6 Nf3 a6 Bd3
+Com ...Nf6: e4 d5 exd5 Nf6@ d4 {Não segure o peão a qualquer custo.} Nxd5 Nf3 g6 c4 {Expulsa o cavalo ganhando espaço.} Nb6 Nc3 Bg7 Be2 O-O O-O
+...Nc6 e o salto a b5: e4 d5 exd5 Qxd5 Nc3 Qe6+ Be2 Nc6? {Deixa c7 sem defesa.} d4 {Ameaça d5, garfo na dama e no cavalo.} Qf5 Nb5 {Ameaça o garfo em c7: rei e torre.} Kd8 Nf3 {O rei ficou no centro. Desenvolva, roque e ataque.}
+...Qxg2 gulosa: e4 d5 exd5 Qxd5 Nc3 Qe6+ Be2 Qg6 Nf3 Qxg2? {Um peão em troca de muitos tempos.} Rg1 {A torre entra com tempo.} Qh3 d4 {Abre o bispo de c1.} Nf6 Rg3 {A torre persegue a dama. Depois Bc4, Qe2 e O-O-O.}
+Dama em c6: e4 d5 exd5 Qxd5 Nc3 Qe6+ Be2 Qc6? {Anda para dentro de uma cravada.} Bb5 {A dama está cravada no rei: você ganha a dama por um bispo.} Bd7 Bxc6 {Dama ganha. Troque peças e simplifique.}
+...e5 na dama em a5: e4 d5 exd5 Qxd5 Nc3 Qa5 d4 e5? {Abre o centro com a dama fora de casa.} Nf3 {Desenvolva; não tenha pressa em tomar.} exd4 Nxd4 {Agora Bc4, O-O e Re1+ chegam rápido.}
+...c5 com a dama em d6: e4 d5 exd5 Qxd5 Nc3 Qd6 d4 c5? {Ignora o salto do cavalo.} Nb5 {Ataca a dama e mira c7.} Qd7 Bf4 {Ameaça Nc7+.} Na6 Nf3 {Todas as peças entram; as pretas estão presas.}
+## Outras defesas
+Caro-Kann do Avanço: e4 c6 d4 d5@ e5 {Ganha espaço.} Bf5 Nf3 e6 Be2 Nd7 O-O Ne7 Nbd2 {Esquema simples, sem teoria pesada.}
+Caro-Kann com ...e6: e4 c6 d4 d5 e5 e6@ Nf3 {Virou uma Francesa em que as pretas perderam um tempo.} c5 c3
+Nimzowitsch com ...d5: e4 Nc6 d4 d5@ e5 Bf5 c3 e6 Nf3
+Nimzowitsch com ...e5: e4 Nc6 d4 e5@ dxe5 Nxe5 Nf3 {Troca o cavalo e desenvolve com calma.} Nxf3+ Qxf3
+Alekhine: e4 Nf6 e5 Nd5@ d4 d6 Nf3 Bg4 Be2 {Desfaz a cravada.} e6 O-O
+Pirc: e4 d6 d4 Nf6@ Nc3 g6 Nf3 Bg7 Be2 O-O O-O {Centro forte e rei seguro.}
+Moderna: e4 g6 d4 Bg7@ Nc3 d6 Nf3 Nf6 Be2
+Owen (...b6): e4 b6 d4 Bb7@ Bd3 {Defende e4.} e6 Nf3 Nf6 Qe2
+...Nf6 na Nimzowitsch: e4 Nc6 d4 Nf6? {Permite empurrar o cavalo de um lado a outro.} d5 {Primeiro tempo.} Ne5 f4 {Segundo tempo.} Ng6 e5 {Terceiro: agora o outro cavalo.} Ng8 Nc3 {Espaço enorme e desenvolvimento.}
+2...Ne4 na Alekhine: e4 Nf6 e5 Ne4? {O cavalo vai ficar sem casas.} d4 {Tira a casa c5 e abre o bispo. A ameaça é f3.} d5 f3 {O cavalo só tem uma casa.} Ng5 Bxg5 {E ela é atacada pelo seu bispo: peça a mais.}
+...Nc6 na Alekhine: e4 Nf6 e5 Nd5 d4 Nc6? {Os dois cavalos viram alvo dos peões.} c4 {Primeiro cavalo.} Nb6 d5 {Segundo cavalo.} Nxe5 c5 {Agora os dois estão atacados: um deles cai.}
+2...Ba6 na Owen: e4 b6 d4 Ba6? {Troca o próprio bispo e deixa o cavalo na borda.} Bxa6 Nxa6 Nf3 {Centro livre e desenvolvimento.} e6 O-O
+1...f5: e4 f5? {Entrega um peão e abre o rei.} exf5 Nf6 d4 {Abre o bispo que defende f5.} d5 Bd3 {Segura o peão a mais e prepara Nf3 e O-O.}
+
+# siciliana | b | Siciliana Clássica | A sua defesa contra 1.e4: a linha clássica, todos os desvios que aparecem no seu nível e os erros para aproveitar.
+## Siciliana Aberta
+Clássica, ataque Rauzer: e4 c5 {Luta pelo centro sem simetria.} Nf3 d6 {Controla e5 e prepara ...Nf6.} d4 cxd4 {Troca um peão lateral por um central.} Nxd4 Nf6 {Ataca e4 e obriga as brancas a defender.} Nc3 Nc6 {A posição da Siciliana Clássica.} Bg5@ e6 {Evita peões dobrados ruins.} Qd2 a6 O-O-O Bd7 f4 b5 {Seu ataque é na ala da dama.}
+Clássica com Bc4: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Bc4@ e6 {Fecha a diagonal do bispo.} Be3 Be7 Bb3 O-O O-O a6 {Prepara ...b5.}
+Clássica com Be2: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Be2@ e5 {Expulsa o cavalo e ocupa o centro.} Nb3 Be7 O-O O-O Be3 Be6 {Vigia d5, a casa importante.}
+Clássica com Be3: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Be3@ Ng4 {Persegue o bispo.} Bg5 h6 Bh4 g5 Bg3 Bg7 {O bispo em g7 domina a diagonal longa.}
+Clássica com f3: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 f3@ e5 Nb3 Be7 Be3 O-O Qd2 Be6
+Clássica com troca em c6: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Nxc6@ bxc6 {Seu centro ficou mais forte: ...d5 está no ar.} Bd3 e5 O-O Be7
+Sem Nc3, 5.f3: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 f3@ e5 Nb3 d5 {Sem cavalo em c3, o avanço funciona na hora.}
+Sem Nc3, 5.Bd3: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Bd3@ Nc6 {Ataca d4, que ficou sem a dama.} Nxc6 bxc6 O-O e5
+Xeque em b5: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Bb5+@ Bd7 Bxd7+ Qxd7 Nc3 g6 {O bispo em g7 será sua melhor peça.}
+Dama em d4: e4 c5 Nf3 d6 d4 cxd4 Qxd4@ Nc6 {Desenvolve atacando a dama.} Bb5 Bd7 Bxc6 Bxc6 Nc3 Nf6 Bg5 e6
+Esquecer o peão de e4: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Bg5? {Não defende e4.} Nxe4 {Peão de graça, e o bispo de g5 está atacado.} Be3 e5 {Expulsa o cavalo e ocupa o centro. Peão a mais.}
+5.e5 perde um peão: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 e5? {Parece agressivo, mas o peão não tem defesa.} dxe5 {Peão de graça, atacando o cavalo.} Nb5 Bd7 {Sem pressa: evita complicações e desenvolve.}
+f4 com o bispo solto: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Bc4 e6 Bg5 Be7 f4? {Enfraquece a diagonal g1-a7.} h6 {Pergunta ao bispo.} Bh4 Qb6 {Ataca o cavalo de d4 e o peão de b2 ao mesmo tempo.}
+Perder o bispo de e3: e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 Nc6 Be3 Ng4 Bc4? {Deixa você destruir a estrutura branca.} Nxe3 fxe3 Ne5 {Ataca o bispo; e5 é sua para sempre.} Bb3 g6 {...Bg7 e o par de bispos contra peões fracos em e3 e e4.}
+## Sem 3.d4
+3.Bc4: e4 c5 Nf3 d6 Bc4@ Nf6 {Ataca e4 imediatamente.} d3 Nc6 O-O g6 Nc3 Bg7 {Bispo forte na diagonal longa.}
+3.Bc4 e Ng5: e4 c5 Nf3 d6 Bc4 Nf6 Ng5@ e6 {Fecha a diagonal: o ataque a f7 acabou.} Nc3 Be7 d3 O-O
+Moscou, 3.Bb5+: e4 c5 Nf3 d6 Bb5+@ Bd7 {Oferece a troca, sem complicação.} Bxd7+ Qxd7 O-O Nc6 c3 Nf6 Re1 e6
+3.c3: e4 c5 Nf3 d6 c3@ Nf6 {Ataca e4: c3 tirou a casa do cavalo branco.} Bd3 Nc6 O-O g6
+3.Nc3: e4 c5 Nf3 d6 Nc3@ Nf6 Bc4 Nc6 d3 g6 O-O Bg7
+Rocar e largar e4: e4 c5 Nf3 d6 Bc4 Nf6 O-O?! {Ninguém defende e4.} Nxe4 {Tome sem medo.} Re1 Nf6 {Volta e segura o peão a mais.} d4 cxd4 {Outro peão, e as linhas se abrem para você. Siga com ...e6, ...Be7 e ...O-O.}
+Rocar com o cavalo em g5: e4 c5 Nf3 d6 Bc4 Nf6 Ng5 e6 O-O? {O cavalo já não ataca nada, e e4 está solto.} h6 {Expulsa o cavalo primeiro.} Nf3 Nxe4 {Peão central de graça.} d4 d5 {Fecha a diagonal e segura o cavalo.}
+O sacrifício em f7: e4 c5 Nf3 d6 c3 Nf6 Bc4 Nxe4 {Pode tomar: o truque em f7 não funciona.} Bxf7+? {Entrega o bispo por um peão.} Kxf7 {Aceite.} Qb3+ d5 {Bloqueia com o peão. Você tem uma peça a mais.} Ne5+ Ke8 {Rei seguro o bastante: ...e6 e ...Nc6 completam a defesa.}
+4.d4 esquecendo e4: e4 c5 Nf3 d6 c3 Nf6 d4?! {Sacrifica e4 sem compensação clara.} Nxe4 Bd3 Nf6 {Recua com o peão no bolso.} dxc5 dxc5 {Termine o desenvolvimento com ...g6, ...Bg7 e ...O-O.}
+## 2.Bc4, o desvio mais comum
+2.Bc4 e o centro: e4 c5 Bc4@ e6 {Cala o bispo: f7 deixa de ser alvo.} Nf3 d5 {Ganha tempo no bispo e toma o centro.} exd5 exd5 Bb3 Nc6 O-O Nf6 d4 c4 {Fecha o bispo de b3 e ganha espaço.}
+2.Bc4 com xeque em b5: e4 c5 Bc4 e6 Nf3 d5 exd5 exd5 Bb5+@ Nc6 Qe2+ Be6 {Desenvolve bloqueando.} O-O Bd6
+2.Bc4 com d3: e4 c5 Bc4 e6 d3@ Nc6 Nf3 d5 exd5 exd5 Bb3 Nf6 O-O Be7
+2.Bc4 com Nc3: e4 c5 Bc4 e6 Nc3@ a6 {Prepara ...b5 com tempo no bispo.} a4 Nc6 Nf3 Nf6
+2.Bc4 com c3: e4 c5 Bc4 e6 c3@ d5 exd5 exd5 Bb5+ Nc6
+2.Bc4 com e5: e4 c5 Bc4 e6 e5@ d5 {Ganha tempo no bispo.} exd6 Bxd6 Nf3 Nf6
+A dama sai em h5: e4 c5 Bc4 e6 Qh5? {Sonha com o mate do pastor, que ...e6 já evitou.} Nc6 {Desenvolva com calma.} Nf3 Nf6 {Ataca a dama com tempo.} Qh4 d5 {Outro tempo, agora no bispo. O centro é seu.} exd5 exd5 Bb5 Be7
+Dama em f3 e bispo em c4: e4 c5 Bc4 e6 Qf3 Nc6 c3? {Deixa um garfo.} Ne5 {Ataca a dama e o bispo ao mesmo tempo.} Qe2 Nxc4 {Fica com o par de bispos.} Qxc4 d5 {Mais um tempo na dama e centro total.}
+4.Bb3 perde um peão: e4 c5 Bc4 e6 Nf3 d5 Bb3? {Esqueceu de trocar em d5.} dxe4 {Ataca o cavalo e ganha o peão.} Ng5 Qxg5 {O cavalo não tem defesa enquanto o peão de d2 tapa o bispo.} d4 Qxg2 {Agora a dama sai atacando a torre. Peça e peões a mais.}
+4.d3 perde o bispo: e4 c5 Bc4 e6 Nf3 d5 d3? {Deixa o bispo atacado pelo peão.} dxc4 {Bispo de graça.} dxc4 Qxd1+ {Com peça a mais, troque as damas.} Kxd1 Nc6 {Desenvolva com calma.}
+2.Qf3 e Bc4: e4 c5 Qf3 Nc6 Bc4? {Ameaça mate em f7, mas cai num garfo.} Ne5 {Defende f7 e ataca dama e bispo.} Qc3 Nxc4 {Par de bispos.} Qxc4 e6 {Prepara ...d5 com mais um tempo na dama.}
+## 2.d4
+2.d4 com dama em d1: e4 c5 d4@ cxd4 Qxd4 Nc6 {Ganha um tempo.} Qd1 Nf6 Nc3 e6 Nf3 d5 {Iguala o centro na hora.}
+2.d4 com dama em e3: e4 c5 d4 cxd4 Qxd4 Nc6 Qe3@ g6 Nf3 Bg7 Bc4 Nf6
+2.d4 com dama em a4: e4 c5 d4 cxd4 Qxd4 Nc6 Qa4@ Nf6 Nc3 e6 Nf3 Qc7 {Controla e5 e prepara ...a6 e ...b5.}
+Smith-Morra: e4 c5 d4 cxd4 c3@ dxc3 {Aceite o peão.} Nxc3 Nc6 Nf3 d6 Bc4 a6 {Evita Nb5.} O-O Nf6
+Smith-Morra com dois peões: e4 c5 d4 cxd4 c3 dxc3 Bc4@ cxb2 Bxb2 Nc6 {Dois peões a mais: agora só desenvolva.} Nf3 e6 {Fecha a diagonal até f7.}
+5.f3: e4 c5 d4 cxd4 Qxd4 Nc6 Qd1 Nf6 f3? {Defende e4 enfraquecendo o rei e tirando a casa do cavalo.} d5 {Abra o centro.} exd5 Nxd5 Nc3 e6 {Desenvolvimento melhor; ...Bc5 mira o rei.} Nge2 Bc5
+5.e5: e4 c5 d4 cxd4 Qxd4 Nc6 Qd1 Nf6 e5? {O peão avança sem defesa.} Nxe5 {Um peão a mais.} Nf3 Nxf3+ {Simplifique.} Qxf3 d5 {Centro e peão a mais.}
+5.Bc4 larga e4: e4 c5 d4 cxd4 Qxd4 Nc6 Qd1 Nf6 Bc4? {Ninguém defende e4.} Nxe4 {Pode tomar.} Bxf7+ Kxf7 Qh5+ g6 {Fecha o xeque. Não tenha medo.} Qd5+ Kg7 {O rei fica bem aqui.} Qxe4 d5 {A dama corre e o centro preto avança.}
+## Outros segundos lances
+Alapin, 2.c3: e4 c5 c3@ Nf6 {Ataca e4: o cavalo branco não pode usar c3.} e5 Nd5 d4 cxd4 cxd4 d6 {Ataca o centro.} Nf3 Nc6
+Fechada: e4 c5 Nc3@ Nc6 g3 g6 Bg2 Bg7 d3 d6
+Ataque Grand Prix: e4 c5 Nc3 Nc6 f4@ g6 Nf3 Bg7 Bc4 e6 {Cala o bispo e prepara ...Nge7 com ...d5.}
+2.Nc3 e depois d4: e4 c5 Nc3 Nc6 Nf3 d6 d4@ cxd4 Nxd4 Nf6 {Chegou à sua Siciliana Clássica por outro caminho.}
+2.Nc3 com Bc4: e4 c5 Nc3 Nc6 Bc4@ e6 d3 Nf6
+2.d3: e4 c5 d3@ Nc6 Nf3 g6 g3 Bg7 Bg2 e5
+2.f4: e4 c5 f4@ d5 {Responda no centro.} exd5 Nf6 {Recupera o peão com desenvolvimento.} Nc3 Nxd5
+2.c4: e4 c5 c4@ Nc6 {A casa d4 ficou fraca para sempre: é do seu cavalo.} Nf3 e5
+2.e5: e4 c5 e5@ Nc6 {Ataca o peão.} Nf3 e6 {Prepara ...Nge7-g6 para atacar e5 de novo.} d4 cxd4
+Gambito da Ala, 2.b4: e4 c5 b4@ cxb4 a3 d5 {Reaja no centro.} exd5 Qxd5 Nf3 e5
+Bc4 contra a Alapin: e4 c5 c3 Nf6 Bc4? {O truque em f7 não funciona aqui.} Nxe4 Bxf7+ Kxf7 Qf3+ Nf6 {Bloqueia e defende. Peça a mais.} d4 d5 {Devolva o rei a um lugar seguro com ...g6 e ...Kg7.}
+A dama toma em c5: e4 c5 Qh5 Nf6 Qxc5@ {Troca o peão central por um lateral.} Nxe4 {Ataca a dama de novo.} Qe3 d5 {Centro forte e desenvolvimento.} Nc3 Nf6 {Conserve o centro; ...Nc6 e ...e5 vêm aí.}
+3.d4 depois de 2.e5: e4 c5 e5 Nc6 d4? {Perde um peão.} cxd4 Nf3 d6 {Ataca e5 e troca o centro.} Nxd4 Nxe5 {Peão a mais.}
+3.Bb5 larga e5: e4 c5 e5 Nc6 Bb5? {Desenvolve, mas esquece o peão.} Nxe5 {Peão de graça.} d4 cxd4 {Mais um. Se a dama tomar, o cavalo volta com ...Nc6.} Qxd4 Nc6
+axb4 no Gambito da Ala: e4 c5 b4 cxb4 a3 d5 exd5 Qxd5 axb4? {Recupera o peão, mas perde a torre.} Qe5+ {Garfo: rei e torre de a1.} Ne2 Qxa1 {Torre a mais. Tire a dama de lá com ...Qe5 ou ...Qf6 assim que puder.}
+
+# grunfeld | b | Defesa Grünfeld | Contra 1.d4: deixa as brancas montarem o centro para depois atacá-lo. Mais dinâmica e com mais teoria.
+## Com c4
+Trocas com Nf3: d4 Nf6 c4 g6 Nc3 d5 {A ideia da Grünfeld: desafiar o centro já.} cxd5@ Nxd5 e4 Nxc3 bxc3 Bg7 {O bispo mira d4 e a1.} Nf3 c5 {Todo o jogo preto é contra d4.} Rb1 O-O Be2 cxd4 cxd4 Qa5+ {Ataca a2.}
+Trocas com Bc4: d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Bc4@ c5 Ne2 Nc6 Be3 O-O O-O Bg4 {Pressiona quem defende d4.}
+Trocas com Be3: d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Be3@ c5 Qd2 Qa5 {Crava c3 na dama.}
+Sistema russo, Qb3: d4 Nf6 c4 g6 Nc3 d5 Nf3 Bg7 Qb3@ dxc4 {A dama vai recuperar e virar alvo.} Qxc4 O-O e4 Nc6
+Com e3: d4 Nf6 c4 g6 Nc3 d5 e3@ Bg7 Nf3 O-O Be2 c5
+Com Bf4: d4 Nf6 c4 g6 Nc3 d5 Bf4@ Bg7 e3 c5 {Ataque a base do centro.} dxc5 Qa5 {Recupera o peão com pressão em c3.}
+Com Bg5: d4 Nf6 c4 g6 Nc3 d5 Bg5@ Ne4 {Ataca o bispo e o cavalo.} Bh4 Nxc3 bxc3 dxc4 e3 Be6
+Avanço c5: d4 Nf6 c4 g6 Nc3 d5 c5@ Bg7 Nf3 O-O {Depois, ...b6 desmonta a cadeia de peões.} Bf4 b6
+Fianchetto: d4 Nf6 c4 g6 Nf3 Bg7 g3@ O-O Bg2 d5 cxd5 Nxd5 O-O Nb6
+d5 abre a diagonal: d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Nf3 c5 d5? {Tira a defesa de c3.} Bxc3+ {Peão com xeque e ataque à torre de a1.} Bd2 Bxa1 {Torre por bispo.} Qxa1 O-O {Cuidado com a diagonal longa: jogue ...f6 quando precisar.}
+Tomar em d5 com o cavalo: d4 Nf6 c4 g6 Nc3 d5 Bg5 Ne4 Nxd5? {Esquece o bispo de g5.} Nxg5 {Peça a mais.} e3 Bg7 {Desenvolva e troque peças. O cavalo de d5 logo será expulso com ...c6.}
+Dxc5 com a grande diagonal aberta: d4 Nf6 c4 g6 Nc3 d5 cxd5 Nxd5 e4 Nxc3 bxc3 Bg7 Nf3 c5 dxc5? {Estraga os próprios peões: c3 e c5 ficam fracos.} O-O Be2 Qa5 {Ataca c3 e c5. O peão volta e a pressão continua.} O-O Qxc3
+4.e4 no centro: d4 Nf6 c4 g6 Nc3 d5 e4? {Entrega um peão central.} dxe4 f3 exf3 {Fique com ele.} Nxf3 Bg7 Be2 O-O {Rei seguro e peão a mais; ...Bg4 e ...c5 atacam d4.}
+## Sem c4
+Londres: d4 Nf6 Bf4@ g6 e3 Bg7 Nf3 O-O Be2 d6 h3 c5 {Ataca o centro com o bispo de g7 ajudando.}
+2.Nf3 e Bf4: d4 Nf6 Nf3 g6 Bf4@ Bg7 e3 O-O Be2 d6 h3 c5
+2.Nf3 e e3: d4 Nf6 Nf3 g6 e3@ Bg7 Bd3 O-O O-O d5 c3 c5
+2.Nc3: d4 Nf6 Nc3@ d5 {Impede e4.} Bf4 g6 e3 Bg7 Nf3 O-O
+2.Nc3 e Bg5: d4 Nf6 Nc3 d5 Bg5@ g6 Bxf6 exf6 {O par de bispos compensa os peões dobrados.}
+Trompowsky, 2.Bg5: d4 Nf6 Bg5@ Ne4 {Ataca o bispo.} Bf4 d5
+2.e3: d4 Nf6 e3@ g6 Bd3 Bg7 Nf3 O-O O-O d5
+3.Nf3 na Trompowsky: d4 Nf6 Bg5 Ne4 Nf3?! {Deixa você trocar o cavalo pelo bispo.} Nxg5 {Par de bispos.} Nxg5 e6 {Descobre a dama sobre g5.} Nf3 d5
+3.e4 entrega um peão: d4 Nf6 Nc3 d5 e4? {O peão está defendido uma vez e atacado duas.} Nxe4 {Tome com o cavalo.} Nxe4 dxe4 {Peão a mais. Segure e4 com ...Bf5 e desenvolva com ...e6.}
+
+# recusado | b | Gambito da Dama Recusado | Contra 1.d4: segura d5 e desenvolve com calma. Mais sólida e com menos teoria.
+## Com c4
+Linha principal: d4 d5 c4 e6 {Mantém o peão em d5.} Nc3 Nf6 Bg5@ Be7 {Sai da cravada.} e3 O-O Nf3 h6 {Pergunta ao bispo antes de seguir.} Bh4 b6 {Prepara ...Bb7, resolvendo o bispo de c8.} Bd3 Bb7 O-O Nbd7
+Variante das trocas: d4 d5 c4 e6 Nc3 Nf6 cxd5@ exd5 {O bispo de c8 fica livre.} Bg5 c6 {Reforça d5.} e3 Be7 Bd3 Nbd7 Qc2 O-O Nf3 Re8 O-O Nf8 {Defende h7 e pode ir a e6 ou g6.}
+Com Nf3 e Bf4: d4 d5 c4 e6 Nc3 Nf6 Nf3@ Be7 Bf4 O-O e3 c5 {Golpe no centro no momento certo.} dxc5 Bxc5 {Bispo ativo e peças livres.}
+Com e3: d4 d5 c4 e6 Nc3 Nf6 e3@ Be7 Nf3 O-O Bd3 dxc4 {Tome quando o bispo já se moveu: ele gasta outro tempo.} Bxc4 c5
+Com e3 cedo: d4 d5 c4 e6 e3@ Nf6 Nf3 Be7 Nc3 O-O
+Com a3: d4 d5 c4 e6 a3@ Nf6 Nc3 Be7 Nf3 O-O
+Contra a Catalã: d4 d5 c4 e6 Nf3 Nf6 g3@ Be7 Bg2 O-O O-O dxc4 {Tome quando recuperar custa tempo às brancas.} Qc2 a6 {Prepara ...b5 com tempo.} Qxc4 b5 Qc2 Bb7 {Neutraliza o bispo de g2.}
+e4 com o bispo cravando: d4 d5 c4 e6 Nc3 Nf6 Bg5 Be7 e4? {O cavalo já não está cravado.} Nxe4 {Ganha um peão central.} Bxe7 Qxe7 {Recupera a peça.} Nxe4 dxe4 {Peão a mais. Rocar é o próximo passo.}
+b4 para segurar c5: d4 d5 c4 e6 c5 b6 b4? {A cadeia não se sustenta.} a5 {Ataca a base.} b5 bxc5 {Ganha um peão central.} dxc5 Qf6 {Ataca a torre de a1, que não tem defesa. É a ideia escondida.}
+3.e4 no centro: d4 d5 c4 e6 e4? {Entrega um peão.} dxe4 Nc3 Bb4 {Crava quem ataca e4.} Ne2 Nf6 {Segura o peão a mais.}
+## Sem c4
+Contra o Londres: d4 d5 Bf4@ Nf6 e3 c5 {Ataque o centro cedo contra o Londres.} c3 Nc6 Nd2 e6 Ngf3 Bd6 {Propõe trocar o melhor bispo das brancas.} Bg3 O-O Bd3 b6 {O outro bispo vai para b7.}
+Londres com Nf3: d4 d5 Nf3 Nf6 Bf4@ c5 e3 Nc6 c3 e6
+Contra o Colle: d4 d5 Nf3 Nf6 e3@ e6 Bd3 c5 c3 Nc6 Nbd2 Bd6 O-O O-O dxc5 Bxc5 e4 Qc7 {Controla e5 e deixa a torre entrar no jogo.}
+2.e3: d4 d5 e3@ Nf6 Bd3 c5 c3 Nc6 Nf3 e6
+2.Nc3 e Bf4: d4 d5 Nc3 Nf6 Bf4@ a6 {Evita Nb5 antes de jogar ...c5.} e3 e6 Nf3 c5
+2.Nc3 e Bg5: d4 d5 Nc3 Nf6 Bg5@ e6 e3 Be7 Nf3 O-O
+Gambito Blackmar-Diemer: d4 d5 e4@ dxe4 {Aceite.} Nc3 Nf6 f3 exf3 Nxf3 g6 {O bispo em g7 protege o rei.} Bc4 Bg7
+A dama retoma em f3: d4 d5 e4 dxe4 Nc3 Nf6 f3 exf3 Qxf3? {Larga o peão de d4.} Qxd4 {Dois peões a mais.} Be3 Qg4 {Oferece a troca: com peões a mais, trocar é bom.} Qf2 Qf5 {A dama defende a ala do rei. Agora ...e6 e ...Nc6.}
+Nf3 entrega a peça: d4 d5 e4 dxe4 Nc3 Nf6 Nf3? {O peão de e4 ataca f3.} exf3 {Peça a mais.} Qxf3 g6 {Desenvolva com calma: ...Bg7 e ...O-O.}
+3.e4 com Nc3: d4 d5 Nc3 Nf6 e4? {Você ataca e4 duas vezes.} Nxe4 Nxe4 dxe4 {Peão a mais. Defenda e4 com ...Bf5.}
 
 # londres | w | Sistema Londres | O mesmo esquema contra quase tudo: d4, Bf4, e3, c3. Pouca teoria.
 Linha principal: d4 d5 Bf4 {O bispo sai antes de fechar com e3.} Nf6 e3 c5 c3 {Triângulo sólido c3, d4 e e3.} Nc6 Nd2 e6 Ngf3 Bd6 Bg3 {Se trocar em g3, a torre ganha a coluna h.} O-O Bd3 {Mira h7.} b6 Ne5 {A casa sonhada do Londres.}
@@ -17,7 +210,7 @@ Contra ...Nh5: d4 d5 Bf4 Nf6 e3 e6 Nf3 Nh5 Bg5 {Não entregue o bispo de graça.
 
 # gambitodama | w | Gambito da Dama | Oferece c4 para dominar o centro. Clássico e posicional.
 Recusado, variante das trocas: d4 d5 c4 {Troca um peão lateral pelo central.} e6 Nc3 Nf6 cxd5 {Define a estrutura e libera seu jogo.} exd5 Bg5 {Crava o cavalo que defende d5.} Be7 e3 O-O Bd3 {Bispo ativo mirando h7.} Nbd7 Qc2 {Reforça a mira em h7 e controla a coluna c.} Re8 Nge2 {Deixa f3 livre para um futuro f3 e e4.} Nf8 O-O
-Aceito: d4 d5 c4 dxc4 e3 {Abre o bispo: o peão de c4 volta.} Nf6 Bxc4 e6 Nf3 c5 O-O a6 dxc5 {Simplifica com vantagem de desenvolvimento.} Qxd1 Rxd1 Bxc5
+Aceito: d4 d5 c4 dxc4 e3 {Abre o bispo: o peão de c4 volta.} Nf6 Bxc4 e6 Nf3 c5 O-O a6 dxc5 {Simplifica com vantagem de desenvolvimento.} Qxd1 Rxd1
 Aceito e segurando com ...b5: d4 d5 c4 dxc4 e3 b5 a4 {Mina a corrente de peões.} c6 axb5 cxb5 Qf3 {Ataca a torre de a8. Golpe que se repete muito.}
 Eslava: d4 d5 c4 c6 Nf3 Nf6 Nc3 dxc4 a4 {Impede ...b5.} Bf5 e3 e6 Bxc4 {Peão recuperado.} Bb4 O-O O-O Qe2 {Prepara e4.}
 Semieslava: d4 d5 c4 c6 Nf3 Nf6 Nc3 e6 e3 Nbd7 Bd3 dxc4 Bxc4 b5 Bd3 {O bispo volta para ajudar e4.}
@@ -41,11 +234,3 @@ Contra o Gambito do Rei: e4 e5 f4 exf4 Nf3 d5 {Devolve o peão para abrir suas p
 Contra a Vienense: e4 e5 Nc3 Nf6 f4 d5 {Resposta no centro. Não tome em f4.} fxe5 Nxe4 Nf3 Be7 d4 O-O Bd3 f5 {Apoia o cavalo de e4.}
 Contra o mate do pastor: e4 e5 Qh5 Nc6 {Defende e5 e já desenvolve.} Bc4 g6 {Bloqueia f7 e expulsa a dama.} Qf3 Nf6 {Bloqueia de novo, agora desenvolvendo.} Ne2 Bg7 d3 d6 {A dama branca saiu cedo e você ganhou tempo.}
 Quatro Cavalos: e4 e5 Nf3 Nc6 Nc3 Nf6 Bb5 Bb4 {Simetria segura.} O-O O-O d3 d6
-
-# recusado | b | Gambito da Dama Recusado | Sólido contra 1.d4: segura d5 e desenvolve com calma.
-Linha principal: d4 d5 c4 e6 {Mantém o peão em d5.} Nc3 Nf6 Bg5 Be7 {Sai da cravada.} e3 O-O Nf3 h6 {Pergunta ao bispo antes de seguir.} Bh4 b6 {Prepara ...Bb7, resolvendo o bispo de c8.} Bd3 Bb7 O-O Nbd7
-Variante das trocas: d4 d5 c4 e6 Nc3 Nf6 cxd5 exd5 {O bispo de c8 fica livre.} Bg5 c6 {Reforça d5.} e3 Be7 Bd3 Nbd7 Qc2 O-O Nf3 Re8 O-O Nf8 {Defende h7 e pode ir a e6 ou g6.}
-Com Bf4: d4 d5 c4 e6 Nc3 Nf6 Nf3 Be7 Bf4 O-O e3 c5 {Golpe no centro no momento certo.} dxc5 Bxc5 {Bispo ativo e peças livres.}
-Contra o Londres: d4 d5 Bf4 Nf6 e3 c5 {Ataque o centro cedo contra o Londres.} c3 Nc6 Nd2 e6 Ngf3 Bd6 {Propõe trocar o melhor bispo das brancas.} Bg3 O-O Bd3 b6 {O outro bispo vai para b7.}
-Contra a Catalã: d4 d5 c4 e6 Nf3 Nf6 g3 Be7 Bg2 O-O O-O dxc4 {Tome quando recuperar custa tempo às brancas.} Qc2 a6 {Prepara ...b5 com tempo.} Qxc4 b5 Qc2 Bb7 {Neutraliza o bispo de g2.}
-Contra o Colle: d4 d5 Nf3 Nf6 e3 e6 Bd3 c5 c3 Nc6 Nbd2 Bd6 O-O O-O dxc5 Bxc5 e4 Qc7 {Controla e5 e deixa a torre entrar no jogo.}

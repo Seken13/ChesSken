@@ -12,7 +12,9 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [x] Aprender com setas, depois de memória; revisão espaçada (1, 3, 7, 14, 30, 60, 120 dias)
 - [x] Linhas próprias pelo tabuleiro, busca por nome, nome da abertura na partida
 - [x] Tempo por lance e lance mais lento
-- [ ] Ajustar os repertórios ao que o jogador realmente usa
+- [x] Repertório pessoal: 1.e4 completo de brancas; Siciliana Clássica contra 1.e4
+- [x] Erros comuns do adversário, com frequência no nível do jogador e como aproveitar
+- [ ] Escolher a defesa contra 1.d4: Grünfeld ou Gambito da Dama Recusado (as duas estão no app para experimentar)
 - [ ] Importar linhas de PGN com variações
 
 ## 3. Táticas
