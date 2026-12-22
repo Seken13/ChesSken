@@ -15,8 +15,10 @@ App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem 
 | `src/board.ts` | Tabuleiro: arrastar, tocar, animações, setas, promoção. Não conhece as regras. |
 | `src/game.ts` | Partida: lances, navegação, resultado, PGN (regras: chess.js) |
 | `src/main.ts` | Tela, ajustes e atalhos |
-| `src/sound.ts` | Sons sintetizados |
+| `src/sound.ts` | Sons: gravações de madeira e estilo digital |
+| `src/sounds/` | Gravações: `estilo-1.wav` a `estilo-5.wav`, mono, 16 bits |
 | `src/pieces/` | Conjuntos de peças em SVG |
 
 Créditos das peças: `chessken` adaptado de RhosGFX (CC0), com dama própria; `papercut` de Nikolay Anzarov (CC BY 4.0, filtro removido);
 `cburnett` de Colin M.L. Burnett (BSD); `chessnut` de Alexis Luengas (Apache 2.0).
+Sons de madeira: Impact Sounds, de Kenney (CC0).

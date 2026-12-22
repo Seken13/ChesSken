@@ -6,8 +6,9 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   const open = async (ctxOpts, saved) => {
     const c = await b.newContext(ctxOpts), p = await c.newPage(); p.setDefaultTimeout(5000);
     p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message));
-    if (saved) await p.addInitScript((s) => { if (!localStorage['chessken.game']) localStorage['chessken.game'] = JSON.stringify(s); }, saved);
     await p.goto(URL_);
+    // Semear depois de abrir: um addInitScript que toca o localStorage faz o Chromium perdê-lo em file://.
+    if (saved) { await p.evaluate((s) => { localStorage['chessken.game'] = JSON.stringify(s); }, saved); await p.reload(); }
     p.at = async (sq) => { const r = await p.locator('#board').boundingBox(), fl = JSON.parse(await p.evaluate(() => localStorage['chessken.game'])).flipped;
       let x = sq.charCodeAt(0) - 97, y = 8 - sq[1]; if (fl) { x = 7 - x; y = 7 - y; } return [r.x + (x + .5) * r.width / 8, r.y + (y + .5) * r.height / 8]; };
     p.tapSq = async (sq) => { const q = await p.at(sq); await (ctxOpts.hasTouch ? p.touchscreen.tap(...q) : p.mouse.click(...q)); };
@@ -71,6 +72,22 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   assert.deepEqual(q.errors, []);
 
   };
+  const som = async () => {
+  // Conta batidas gravadas (buffer) e tons (oscilador) de fato disparados.
+  const s = await open({ viewport: { width: 1280, height: 800 } }, { start: '4k3/8/8/8/8/8/8/R3K3 w - - 0 1', sans: [], ply: 0 });
+  await s.evaluate(() => { window.n = { buf: 0, osc: 0 }; for (const [C, k] of [[AudioBufferSourceNode, 'buf'], [OscillatorNode, 'osc']]) { const f = C.prototype.start; C.prototype.start = function (...a) { if (k === 'osc' || this.buffer.length > 0) window.n[k]++; return f.apply(this, a); }; } });
+  const take = () => s.evaluate(() => { const r = [window.n.buf, window.n.osc]; window.n = { buf: 0, osc: 0 }; return r; });
+  await s.dragSq('a1', 'a2'); assert.deepEqual(await take(), [1, 0]); // madeira por padrão, sem tom artificial
+  await s.dragSq('e8', 'e7'); await take(); await s.dragSq('a2', 'a7'); assert.deepEqual(await take(), [2, 1]); // xeque: dois toques + bip
+  assert(await s.locator('.check').isVisible());
+  await s.click('[data-do=settings]'); await s.shot('pc-sons'); await take();
+  await s.locator('[name=checkBeep]').click(); assert.deepEqual(await take(), [2, 0]);
+  await s.locator('[name=checkRed]').click(); assert(!await s.locator('.check').isVisible());
+  for (const k of ['macica', 'tabua', 'feltro']) { await s.locator(`[value=${k}]`).click(); await s.waitForTimeout(500); assert.deepEqual(await take(), [3, 0], k); }
+  await s.locator('[value=digital]').click(); await s.waitForTimeout(500); assert((await take())[1] > 0);
+  await s.reload(); assert(await s.locator('[value=digital]').isChecked()); assert(!await s.locator('[name=checkRed]').isChecked());
+  assert.deepEqual(s.errors, []); ok('sons e opções de xeque');
+  };
   // Toque de verdade (dedo arrastando) via CDP
   const dedo = async () => {
   const t = await open(i16); assert.equal((await t.locator('#board').boundingBox()).width, 392); await t.shot('fone-inicio'); // antes do 1º lance
@@ -85,6 +102,6 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   for (const [n, w, h] of [['deitado', 852, 393], ['painel', 700, 800], ['tablet', 1024, 700]]) { await t.setViewportSize({ width: w, height: h }); await t.shot(n); }
 
   };
-  await Promise.all([pc(), mate(), toque(), dedo()]);
+  await Promise.all([pc(), mate(), toque(), dedo(), som()]);
   await b.close(); console.log('todos passaram');
 })().catch((e) => { console.error(e); process.exit(1); });

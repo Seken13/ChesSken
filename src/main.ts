@@ -16,9 +16,9 @@ const THEMES = [
   { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
   { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
 ];
-const prefs = { theme: 'verde', set: 'chessken', sound: true, coords: true, dests: true, animate: true, autoflip: false };
+const prefs = { theme: 'verde', set: 'chessken', sound: true, soundStyle: 'leve', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false };
 const SWITCHES: [keyof typeof prefs, string][] = [
-  ['sound', 'Sons'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
+  ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
 ];
 
@@ -184,7 +184,9 @@ function applyPrefs() {
   root.classList.toggle('still', !prefs.animate);
   root.classList.toggle('no-coords', !prefs.coords);
   applyPieceSet(prefs.set);
-  audio.sound.on = prefs.sound;
+  root.classList.toggle('no-check', !prefs.checkRed);
+  if (!audio.STYLES.some((s) => s.id === prefs.soundStyle)) prefs.soundStyle = 'leve';
+  Object.assign(audio.sound, { on: prefs.sound, style: prefs.soundStyle, beep: prefs.checkBeep });
   board.showDests = prefs.dests;
   board.repaint();
   store.set('prefs', prefs);
@@ -196,6 +198,10 @@ PIECE_SETS.forEach((s, i) => {
   const el = $('#sets').children[i].querySelector('i')!;
   el.style.backgroundImage = `${pieceUrl(s.id, 'wn')},${pieceUrl(s.id, 'bq')}`;
 });
+$('#sounds').innerHTML = audio.STYLES.map((s) => `<label><input type="radio" name="soundStyle" value="${s.id}"><b>${s.name}</b></label>`).join('');
+const SAMPLES: [audio.Sound, string][] = [['move', 'Lance'], ['capture', 'Captura'], ['check', 'Xeque'], ['castle', 'Roque'], ['end', 'Fim']];
+$('#samples').innerHTML = SAMPLES.map(([s, name]) => `<button data-sample="${s}">${name}</button>`).join('');
+$('#samples').onclick = (e) => { const s = (e.target as HTMLElement).dataset.sample; if (s) audio.play(s as audio.Sound); };
 $('#switches').innerHTML = SWITCHES.map(([k, name]) => `<label>${name}<input type="checkbox" role="switch" name="${k}"></label>`).join('');
 for (const input of document.querySelectorAll<HTMLInputElement>('#settings input')) {
   const key = input.name as keyof typeof prefs;
@@ -205,6 +211,8 @@ for (const input of document.querySelectorAll<HTMLInputElement>('#settings input
     (prefs as Record<string, unknown>)[key] = input.type === 'radio' ? input.value : input.checked;
     applyPrefs();
     if (key === 'sound') audio.play('move');
+    if (key === 'checkBeep') audio.play('check');
+    if (key === 'soundStyle') { audio.play('move'); setTimeout(() => audio.play('capture'), 450); }
   };
 }
 
