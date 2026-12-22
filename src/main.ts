@@ -17,7 +17,7 @@ const THEMES = [
   { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
   { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
 ];
-const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false, wide: false };
+const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false, wide: false, notation: 'simbolos' };
 const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
@@ -136,9 +136,11 @@ function render(animate: boolean, hint?: [Square, Square]) {
 }
 
 const PT: Record<string, string> = { K: 'Rei', Q: 'Dama', R: 'Torre', B: 'Bispo', N: 'Cavalo' };
-function figurine(m: Move) {
-  const icon = (k: string) => `<i class="w${k.toLowerCase()}" title="${PT[k]}"></i>`;
-  return m.san.replace(/[KQRBN]/g, icon);
+const NOTATIONS = [{ id: 'simbolos', name: 'Símbolos' }, { id: 'texto', name: 'Letras C D T' }, { id: 'ingles', name: 'Letras N Q R' }];
+const LETTER: Record<string, string> = { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' };
+function notate(m: Move) {
+  if (prefs.notation === 'ingles') return m.san;
+  return m.san.replace(/[KQRBN]/g, (k) => (prefs.notation === 'texto' ? LETTER[k] : `<i class="fig ${m.color}${k.toLowerCase()}" title="${PT[k]}"></i>`));
 }
 
 let drawn: Move[] = [];
@@ -148,7 +150,7 @@ function renderMoves() {
   if (drawn.length !== ms.length || drawn.some((m, i) => m !== ms[i])) {
     drawn = [...ms];
     ol.innerHTML = ms.map((m, i) => (i % 2 ? '' : `${i ? '</li>' : ''}<li><span>${i / 2 + 1}.</span>`)
-      + `<button data-ply="${i + 1}" aria-label="${m.san}">${figurine(m)}</button>`).join('') + (ms.length ? '</li>' : '');
+      + `<button data-ply="${i + 1}" aria-label="${m.san}">${notate(m)}</button>`).join('') + (ms.length ? '</li>' : '');
   }
   $('#empty').hidden = ms.length > 0;
   ol.querySelector('.on')?.classList.remove('on');
@@ -183,6 +185,7 @@ function toast(text: string, restore?: Saved) {
 }
 
 // ---------- ajustes ----------
+let shownNotation = '';
 function applyPrefs() {
   const t = THEMES.find((x) => x.id === prefs.theme) ?? THEMES[1], root = document.documentElement;
   if (!PIECE_SETS.some((s) => s.id === prefs.set)) prefs.set = 'cburnett';
@@ -198,6 +201,7 @@ function applyPrefs() {
   Object.assign(audio.sound, { on: prefs.sound, style: prefs.soundStyle, beep: prefs.checkBeep });
   board.showDests = prefs.dests;
   board.repaint();
+  if (shownNotation !== prefs.notation) { shownNotation = prefs.notation; drawn = []; renderMoves(); }
   store.set('prefs', prefs);
 }
 
@@ -207,7 +211,9 @@ PIECE_SETS.forEach((s, i) => {
   const el = $('#sets').children[i].querySelector('i')!;
   el.style.backgroundImage = `${pieceUrl(s.id, 'wn')},${pieceUrl(s.id, 'bq')}`;
 });
-$('#sounds').innerHTML = audio.STYLES.map((s) => `<label><input type="radio" name="soundStyle" value="${s.id}"><b>${s.name}</b></label>`).join('');
+const chip = (name: string) => (s: { id: string; name: string }) => `<label><input type="radio" name="${name}" value="${s.id}"><b>${s.name}</b></label>`;
+$('#notations').innerHTML = NOTATIONS.map(chip('notation')).join('');
+$('#sounds').innerHTML = audio.STYLES.map(chip('soundStyle')).join('');
 const SAMPLES: [audio.Sound, string][] = [['move', 'Peão'], ['move', 'Peça'], ['capture', 'Captura'], ['check', 'Xeque'],
   ['castle', 'Roque'], ['promote', 'Promoção'], ['end', 'Mate'], ['setup', 'Novo jogo']];
 $('#samples').innerHTML = SAMPLES.map(([s, name]) => `<button data-sample="${s}" data-piece="${name === 'Peça' ? 'q' : 'p'}">${name}</button>`).join('');

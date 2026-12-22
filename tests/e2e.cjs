@@ -125,12 +125,17 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   await s.dragSq('b1', 'c3'); assert.match(await s.sans(), /Nc3$/); await s.shot('ampliado');
   await s.click('[data-do=focus]'); await s.waitForFunction(() => document.fullscreenElement); const focus = await size();
   console.log('   tabuleiro em 1366x650: normal', normal, 'ampliado', wide, 'foco', focus); assert(normal < wide && wide < focus);
-  await s.dragSq('d5', 'a5'); assert.match(await s.sans(), /Qa5$/); await s.shot('foco');
+  await s.dragSq('d5', 'a5'); assert.match(await s.sans(), /Qa5$/); await s.shot('foco'); if (SHOTS) await s.locator('#moves').screenshot({ path: `${SHOTS}/lista.png` });
+  { const l = await s.locator('#moves').boundingBox(), b = await s.locator('#board').boundingBox(); assert(l.width > 150 && l.x + l.width <= b.x, 'lista no foco'); assert.equal(b.height, 648); }
+  await s.locator('[data-ply="1"]').click(); await s.locator('[data-ply="6"]').click();
   await s.locator('#focusbar [data-do=prev]').click(); await s.locator('#focusbar [data-do=next]').click(); assert.match(await s.sans(), /Qa5$/);
   await s.locator('#focusbar [data-do=unfocus]').click(); await s.waitForFunction(() => !document.fullscreenElement); assert.equal(await size(), wide);
   await s.keyboard.press('t'); await s.waitForFunction(() => document.fullscreenElement); await s.evaluate(() => document.exitFullscreen()); await s.waitForFunction(() => !document.documentElement.classList.contains('focus')); // Esc do navegador
   await s.evaluate(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('negado')); }); await s.keyboard.press('t'); await s.waitForSelector('#toast:not([hidden])'); assert.match(await s.textContent('#toast'), /F11/); await s.keyboard.press('Escape'); assert.equal(await size(), wide);
-  await s.reload(); assert.equal(await size(), wide); // lembra o ampliado
+  assert.equal(await s.locator('#moves .bq').count(), 2); assert.equal(await s.locator('#moves .wn').count(), 1); // símbolo na cor de quem jogou
+  await s.click('[data-do=settings]'); await s.shot('notacao'); await s.locator('[value=texto]').click(); assert.equal(await s.textContent('[data-ply="5"]'), 'Cc3'); assert.equal(await s.textContent('[data-ply="6"]'), 'Da5');
+  await s.locator('[value=ingles]').click(); assert.equal(await s.textContent('[data-ply="6"]'), 'Qa5'); await s.keyboard.press('Escape');
+  await s.reload(); assert.equal(await s.textContent('[data-ply="6"]'), 'Qa5'); assert.equal(await size(), wide); // lembra o ampliado
   for (const [w, h] of [[1920, 950], [1280, 720], [1000, 900], [890, 600]]) { await s.setViewportSize({ width: w, height: h }); await size(); if (w === 890) await s.shot('ampliado-890'); }
   await s.setViewportSize({ width: 393, height: 759 }); assert.equal(await size(), 392); assert(!await s.locator('[data-do=focus]').isVisible());
   assert.deepEqual(s.errors, []); ok('tabuleiro ampliado e modo foco');

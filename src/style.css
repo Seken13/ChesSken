@@ -48,7 +48,7 @@ h1 { white-space: nowrap; margin: 0; font-size: 20px; font-weight: 800; letter-s
 #moves li { display: flex; align-items: center; flex: none; margin-right: 6px; }
 #moves span { color: var(--soft); font-size: 14px; margin-right: 2px; }
 #moves button { display: inline-flex; align-items: center; height: 40px; padding: 0 7px; font-weight: 600; font-size: 15px; position: relative; }
-#moves button i { width: 20px; height: 20px; }
+#moves button i { width: 23px; height: 23px; margin-right: 1px; }
 #moves button.on { box-shadow: inset 0 0 0 5px var(--panel); background: var(--raise2); border-radius: 9px; }
 #empty { grid-area: 2 / 1; align-self: center; margin: 0; padding: 0 14px; color: var(--soft); font-size: 14px; z-index: 1; }
 #empty br { display: none; }
@@ -145,13 +145,15 @@ legend { padding: 0 0 8px; color: var(--soft); font-size: 14px; }
 #sets i { aspect-ratio: 1.55; background-color: #948f88; background-size: 50% auto; background-position: 4% center, 96% center; }
 .picks input:checked + i { outline: 3px solid var(--go); outline-offset: 2px; }
 .picks input:focus-visible + i { outline: 3px solid #fff; outline-offset: 2px; }
-#sounds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#notations { grid-template-columns: repeat(3, 1fr); }
+#sounds { grid-template-columns: 1fr 1fr; }
+.chips { display: grid; gap: 8px; }
 #sounds label:first-child { grid-column: 1 / -1; }
-#sounds label { position: relative; cursor: pointer; }
-#sounds input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-#sounds b { display: grid; place-items: center; min-height: 44px; border-radius: 8px; background: var(--raise); font-size: 15px; font-weight: 600; }
-#sounds input:checked + b { outline: 3px solid var(--go); outline-offset: -1px; }
-#sounds input:focus-visible + b { outline: 3px solid #fff; }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.chips b { text-align: center; line-height: 1.2; display: grid; place-items: center; min-height: 44px; border-radius: 8px; background: var(--raise); font-size: 15px; font-weight: 600; }
+.chips input:checked + b { outline: 3px solid var(--go); outline-offset: -1px; }
+.chips input:focus-visible + b { outline: 3px solid #fff; }
 #samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
 #samples button { min-height: 44px; font-size: 14px; color: var(--soft); border-radius: 8px; }
 #samples button:active { background: var(--raise2); color: var(--ink); }
@@ -228,4 +230,13 @@ details p { margin: 4px 0 0; }
   .focus #board { border-radius: 0; }
   .focus #focusbar { grid-area: 2 / 2; align-self: center; display: grid; grid-template-columns: 44px 44px; gap: 4px; opacity: .55; }
   .focus #focusbar:hover, .focus #focusbar:focus-within { opacity: 1; }
+}
+/* Foco: lista de lances na sobra da esquerda, sem tirar nada do tabuleiro. */
+@media (min-width: 1000px) and (min-aspect-ratio: 3/2) {
+  .focus #app { grid-template: minmax(0, 1fr) / min(260px, 100vw - 100vh - 164px) minmax(0, 1fr); }
+  .focus #stage { grid-area: 1 / 2; }
+  .focus #panel { display: flex; grid-area: 1 / 1; margin: 12px 0 12px 12px; }
+  .focus #steps, .focus #tools, .focus #studio { display: none; }
+  .focus #moves li { grid-template-columns: 34px 1fr 1fr; padding-right: 4px; }
+  .focus #empty { padding: 0 12px; }
 }

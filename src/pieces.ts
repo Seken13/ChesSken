@@ -24,3 +24,15 @@ document.head.append(sheet);
 export function applyPieceSet(set: string) {
   sheet.textContent = CODES.map((c) => `.${c}{background-image:${pieceUrl(set, c)}}`).join('\n');
 }
+
+/**
+ * Símbolos da notação (.fig.wn, .fig.bq…): silhuetas cheias, legíveis em tamanho pequeno no fundo escuro.
+ * As pretas são pretas mesmo, com o contorno do desenho em branco.
+ */
+const figures = document.createElement('style');
+figures.textContent = CODES.map((c) => {
+  const svg = files[`./pieces/chessken/${c[0]}${c[1].toUpperCase()}.svg`];
+  const ink = c[0] === 'b' ? svg.replace(/#1d1c1a/g, '#fff').replace(/#(67635e|54514c)/g, '#000').replace(/#3b3936/g, '#8a8680') : svg;
+  return `.fig.${c}{background-image:url("data:image/svg+xml,${encodeURIComponent(ink)}")}`;
+}).join('\n');
+document.head.append(figures);
