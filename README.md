@@ -1,2 +1,22 @@
 # ChesSken
 App para jogar e treinar xadrez tanto para PC quanto para Celular, usando trieinos de tatico do chessTempo e biblioteca de aberturas e alguns engines
+
+## Estado atual
+
+App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem servidor.
+
+- `npm run dev` — desenvolvimento
+- `npm run build` — app instalável (PWA, funciona offline) em `dist/`
+- `npm run build:single` — um único arquivo, `dist-single/ChesSken.html`, que abre com duplo clique
+- `npm test` — testes no navegador (requer Playwright)
+
+| Arquivo | Papel |
+|---|---|
+| `src/board.ts` | Tabuleiro: arrastar, tocar, animações, setas, promoção. Não conhece as regras. |
+| `src/game.ts` | Partida: lances, navegação, resultado, PGN (regras: chess.js) |
+| `src/main.ts` | Tela, ajustes e atalhos |
+| `src/sound.ts` | Sons sintetizados |
+| `src/pieces/` | Conjuntos de peças em SVG |
+
+Créditos das peças: `chessken` adaptado de RhosGFX (CC0), com dama própria; `papercut` de Nikolay Anzarov (CC BY 4.0, filtro removido);
+`cburnett` de Colin M.L. Burnett (BSD); `chessnut` de Alexis Luengas (Apache 2.0).

@@ -1,0 +1,23 @@
+{
+  "name": "chessken",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "build:single": "tsc --noEmit && vite build --mode single && node scripts/rename-single.mjs",
+    "icons": "node scripts/icons.cjs",
+    "test": "npm run build && npm run build:single && node tests/offline.cjs && node tests/e2e.cjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.1",
+    "chess.js": "^1.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

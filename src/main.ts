@@ -1,0 +1,276 @@
+import '@fontsource-variable/figtree/wght.css';
+import './style.css';
+import type { Move, Square } from 'chess.js';
+import { Board, type Dest } from './board';
+import { Game, parseFen, type Saved } from './game';
+import { applyPieceSet, pieceUrl, PIECE_SETS, type Code, type Color } from './pieces';
+import * as audio from './sound';
+
+const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+
+// ---------- preferências ----------
+const THEMES = [
+  { id: 'verde', name: 'Verde', light: '#ebecd0', dark: '#739552' },
+  { id: 'madeira', name: 'Madeira', light: '#edd6b0', dark: '#b88762' },
+  { id: 'azul', name: 'Azul', light: '#e6ecf1', dark: '#6d93b8' },
+  { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
+  { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
+];
+const prefs = { theme: 'verde', set: 'chessken', sound: true, coords: true, dests: true, animate: true, autoflip: false };
+const SWITCHES: [keyof typeof prefs, string][] = [
+  ['sound', 'Sons'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
+  ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
+];
+
+const store = {
+  get<T>(k: string): T | null { try { return JSON.parse(localStorage.getItem(`chessken.${k}`)!); } catch { return null; } },
+  set(k: string, v: unknown) { try { localStorage.setItem(`chessken.${k}`, JSON.stringify(v)); } catch { /* sem armazenamento */ } },
+};
+Object.assign(prefs, store.get('prefs') ?? {});
+
+// ---------- ícones ----------
+const ICONS: Record<string, string> = {
+  first: 'M6 5v14M19 5l-9 7 9 7z', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', last: 'M18 5v14M5 5l9 7-9 7z',
+  new: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', flip: 'M7 4v15M3.500 15.500L7 19l3.500-3.500M17 20V5M13.500 8.500L17 5l3.500 3.500',
+  close: 'M6 6l12 12M18 6L6 18',
+  settings: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5zM8 14.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5z',
+};
+for (const b of document.querySelectorAll<HTMLElement>('[data-do]')) {
+  const d = ICONS[b.dataset.do!];
+  if (d && !b.matches('.primary,.secondary')) b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`);
+}
+
+// ---------- partida ----------
+const game = new Game();
+const saved = store.get<Saved & { flipped?: boolean }>('game');
+if (saved) try { game.load(saved); } catch { game.reset(); }
+
+const board = new Board($('#board'), {
+  turn: () => game.turn,
+  dests: (sq) => game.dests(sq).map(toDest),
+  move: playMove,
+  illegal: () => audio.play('illegal'),
+});
+if (saved?.flipped) board.flip('b');
+
+function toDest(m: Move): Dest {
+  const castleRook = m.isKingsideCastle() ? `h${m.from[1]}` : m.isQueensideCastle() ? `a${m.from[1]}` : undefined;
+  return { to: m.to, capture: m.isCapture() || m.isEnPassant(), promotion: m.isPromotion(), castleRook: castleRook as Square | undefined };
+}
+
+function playMove(from: Square, to: Square, promotion?: Code[1]) {
+  const before = game.save(), branched = !game.atEnd;
+  const m = game.play(from, to, promotion as never);
+  if (!m) { render(false); return; }
+  render(true, [from, to]);
+  audio.play(game.result ? 'end' : soundOf(m));
+  $('#live').textContent = `${m.color === 'w' ? 'Brancas' : 'Pretas'}: ${m.san}`;
+  if (branched) toast('Os lances seguintes foram substituídos', before);
+  if (game.result) setTimeout(showResult, 450);
+  else if (prefs.autoflip) setTimeout(() => { if (board.orientation !== game.turn) { board.flip(game.turn); render(false); } }, 350);
+}
+
+function soundOf(m: Move): audio.Sound {
+  if (/[+#]/.test(m.san)) return 'check';
+  if (m.promotion) return 'promote';
+  if (m.isCapture() || m.isEnPassant()) return 'capture';
+  return m.isKingsideCastle() || m.isQueensideCastle() ? 'castle' : 'move';
+}
+
+function go(ply: number) {
+  const from = game.ply;
+  game.go(ply);
+  if (game.ply === from) return;
+  const forward = game.ply === from + 1, back = game.ply === from - 1;
+  const m = game.moves[forward ? from : from - 1];
+  render(true, forward ? [m.from, m.to] : back ? [m.to, m.from] : undefined);
+  audio.play(forward ? soundOf(m) : 'move');
+}
+
+/** Guarda a partida para o "Desfazer" do aviso antes de uma ação destrutiva. */
+function newGame() {
+  const before = game.save();
+  game.reset();
+  render(true);
+  audio.play('castle');
+  if (before.sans.length) toast('Novo jogo', before);
+}
+
+// ---------- desenho ----------
+const VALUE: Record<string, number> = { q: 9, r: 5, b: 3, n: 3, p: 1 };
+const START: Record<string, number> = { q: 1, r: 2, b: 2, n: 2, p: 8 };
+
+function render(animate: boolean, hint?: [Square, Square]) {
+  const pos = parseFen(game.fen), last = game.last;
+  board.set(pos, { animate, hint, lastMove: last && [last.from, last.to], check: game.check });
+
+  const count: Record<string, number> = {};
+  for (const c of pos.values()) count[c] = (count[c] ?? 0) + 1;
+  const score = (c: Color) => Object.keys(VALUE).reduce((s, k) => s + (count[c + k] ?? 0) * VALUE[k], 0);
+  const lead = score('w') - score('b');
+  const strip = (el: HTMLElement, me: Color) => {
+    const them = me === 'w' ? 'b' : 'w', plus = me === 'w' ? lead : -lead;
+    const taken = ['p', 'n', 'b', 'r', 'q'].map((k) => {
+      const n = Math.max(0, START[k] - (count[them + k] ?? 0));
+      return n ? `<span>${`<i class="${them}${k}"></i>`.repeat(n)}</span>` : '';
+    }).join('');
+    el.classList.toggle('turn', game.turn === me && !game.result);
+    el.innerHTML = `<i class="avatar ${me}k ${me}"></i><div><b>${me === 'w' ? 'Brancas' : 'Pretas'}</b>`
+      + `<div class="taken">${taken}${plus > 0 ? `<em>+${plus}</em>` : ''}</div></div><small>${el.classList.contains('turn') ? 'Joga' : ''}</small>`;
+  };
+  strip($('#bottom'), board.orientation);
+  strip($('#top'), board.orientation === 'w' ? 'b' : 'w');
+  renderMoves();
+
+  const off = (k: string, v: boolean) => document.querySelectorAll<HTMLButtonElement>(`#panel [data-do=${k}]`).forEach((b) => { b.disabled = v; });
+  off('first', !game.ply); off('prev', !game.ply); off('undo', !game.ply);
+  off('next', game.atEnd); off('last', game.atEnd);
+  store.set('game', { ...game.save(), flipped: board.orientation === 'b' });
+}
+
+const PT: Record<string, string> = { K: 'Rei', Q: 'Dama', R: 'Torre', B: 'Bispo', N: 'Cavalo' };
+function figurine(m: Move) {
+  const icon = (k: string) => `<i class="w${k.toLowerCase()}" title="${PT[k]}"></i>`;
+  return m.san.replace(/[KQRBN]/g, icon);
+}
+
+let drawn: Move[] = [];
+function renderMoves() {
+  const ol = $('#moves'), ms = game.moves;
+  // Só redesenha a lista quando os lances mudam; navegar apenas troca o destaque.
+  if (drawn.length !== ms.length || drawn.some((m, i) => m !== ms[i])) {
+    drawn = [...ms];
+    ol.innerHTML = ms.map((m, i) => (i % 2 ? '' : `${i ? '</li>' : ''}<li><span>${i / 2 + 1}.</span>`)
+      + `<button data-ply="${i + 1}" aria-label="${m.san}">${figurine(m)}</button>`).join('') + (ms.length ? '</li>' : '');
+  }
+  $('#empty').hidden = ms.length > 0;
+  ol.querySelector('.on')?.classList.remove('on');
+  const on = ol.querySelector<HTMLElement>(`[data-ply="${game.ply}"]`);
+  on?.classList.add('on');
+  if (!on) ol.scrollTo(0, 0);
+  else {
+    const o = ol.getBoundingClientRect(), b = on.getBoundingClientRect();
+    ol.scrollBy(b.left - o.left - (o.width - b.width) / 2, b.top - o.top - (o.height - b.height) / 2);
+  }
+}
+
+function showResult() {
+  const r = game.result;
+  if (!r || document.querySelector('dialog[open]')) return;
+  $('#r-title').textContent = r.winner ? `${r.winner === 'w' ? 'Brancas' : 'Pretas'} vencem` : 'Empate';
+  $('#r-why').textContent = r.reason;
+  $('#r-king').className = `${r.winner ?? 'w'}k`;
+  $<HTMLDialogElement>('#result').showModal();
+}
+
+// ---------- aviso ----------
+let toastTimer = 0;
+function toast(text: string, restore?: Saved) {
+  const t = $('#toast'), b = $<HTMLButtonElement>('#toast button');
+  t.querySelector('span')!.textContent = text;
+  b.hidden = !restore;
+  b.onclick = () => { game.load(restore!); render(true); t.hidden = true; };
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => { t.hidden = true; }, 6000);
+}
+
+// ---------- ajustes ----------
+function applyPrefs() {
+  const t = THEMES.find((x) => x.id === prefs.theme) ?? THEMES[0], root = document.documentElement;
+  if (!PIECE_SETS.some((s) => s.id === prefs.set)) prefs.set = 'chessken';
+  root.style.setProperty('--light', t.light);
+  root.style.setProperty('--dark', t.dark);
+  root.classList.toggle('still', !prefs.animate);
+  root.classList.toggle('no-coords', !prefs.coords);
+  applyPieceSet(prefs.set);
+  audio.sound.on = prefs.sound;
+  board.showDests = prefs.dests;
+  board.repaint();
+  store.set('prefs', prefs);
+}
+
+$('#themes').innerHTML = THEMES.map((t) => `<label><input type="radio" name="theme" value="${t.id}"><i style="background:conic-gradient(${t.dark} 25%,${t.light} 0 50%,${t.dark} 0 75%,${t.light} 0)"></i>${t.name}</label>`).join('');
+$('#sets').innerHTML = PIECE_SETS.map((s) => `<label><input type="radio" name="set" value="${s.id}"><i></i>${s.name}</label>`).join('');
+PIECE_SETS.forEach((s, i) => {
+  const el = $('#sets').children[i].querySelector('i')!;
+  el.style.backgroundImage = `${pieceUrl(s.id, 'wn')},${pieceUrl(s.id, 'bq')}`;
+});
+$('#switches').innerHTML = SWITCHES.map(([k, name]) => `<label>${name}<input type="checkbox" role="switch" name="${k}"></label>`).join('');
+for (const input of document.querySelectorAll<HTMLInputElement>('#settings input')) {
+  const key = input.name as keyof typeof prefs;
+  if (input.type === 'radio') input.checked = prefs[key] === input.value;
+  else input.checked = prefs[key] as boolean;
+  input.onchange = () => {
+    (prefs as Record<string, unknown>)[key] = input.type === 'radio' ? input.value : input.checked;
+    applyPrefs();
+    if (key === 'sound') audio.play('move');
+  };
+}
+
+// ---------- comandos ----------
+const actions: Record<string, () => void> = {
+  first: () => go(0),
+  prev: () => go(game.ply - 1),
+  next: () => go(game.ply + 1),
+  last: () => go(game.moves.length),
+  flip: () => { board.flip(board.orientation === 'w' ? 'b' : 'w'); render(false); },
+  undo: () => {
+    const before = game.save(), m = game.last, cut = !game.atEnd;
+    if (!m) return;
+    game.takeBack();
+    render(true, [m.to, m.from]);
+    audio.play('move');
+    if (cut) toast('Os lances seguintes foram removidos', before);
+  },
+  new: () => { closeDialogs(); newGame(); },
+  settings: () => $<HTMLDialogElement>('#settings').showModal(),
+  close: closeDialogs,
+  pgn: () => {
+    closeDialogs();
+    const fail = () => toast('Não foi possível copiar');
+    try { navigator.clipboard.writeText(game.pgn()).then(() => toast('PGN copiado'), fail); } catch { fail(); }
+  },
+};
+function closeDialogs() { document.querySelectorAll<HTMLDialogElement>('dialog[open]').forEach((d) => d.close()); }
+
+document.addEventListener('click', (e) => {
+  const t = e.target as HTMLElement;
+  if (t instanceof HTMLDialogElement) { t.close(); return; } // clique fora do cartão
+  const b = t.closest<HTMLElement>('[data-do],[data-ply]');
+  if (!b) return;
+  if (b.dataset.ply) go(+b.dataset.ply);
+  else if (e.detail === 0 || !held) actions[b.dataset.do!]();
+  held = false;
+});
+
+// Segurar ‹ ou › percorre a partida.
+let held = false, holdTimer = 0;
+for (const k of ['prev', 'next']) {
+  const b = $(`#steps [data-do=${k}]`);
+  b.addEventListener('pointerdown', () => {
+    held = false;
+    const tick = () => { held = true; actions[k](); holdTimer = window.setTimeout(tick, 130); };
+    clearTimeout(holdTimer);
+    holdTimer = window.setTimeout(tick, 400);
+  });
+}
+for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => clearTimeout(holdTimer));
+
+addEventListener('pointerdown', audio.unlock, true);
+addEventListener('pointerup', audio.unlock, true); // o iOS só libera ao soltar o toque
+addEventListener('keydown', (e) => {
+  audio.unlock();
+  if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', F: 'flip' }[e.key];
+  if (!k) return;
+  e.preventDefault();
+  actions[k]();
+});
+
+applyPrefs();
+render(false);
+
+if (import.meta.env.PROD && import.meta.env.MODE !== 'single' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

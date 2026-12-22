@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>ChesSken</title>
+<meta name="claude:search" content="Tabuleiro de xadrez para dois jogadores no mesmo aparelho. Arraste ou toque nas peças, volte pela lista de lances, desenhe setas e troque o tabuleiro e o conjunto de peças. Visual escuro com tabuleiro verde, no estilo dos grandes sites de xadrez. Também: chess board, jogo de xadrez.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b2926">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ChesSken">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1><i class="logo wn"></i>ChesSken</h1>
+    <button class="icon" data-do="settings" aria-label="Ajustes"></button>
+  </header>
+
+  <main id="stage">
+    <div id="table">
+      <div class="player" id="top"></div>
+      <div id="board" role="application" aria-label="Tabuleiro de xadrez"></div>
+      <div class="player" id="bottom"></div>
+    </div>
+  </main>
+
+  <section id="panel" aria-label="Partida">
+    <ol id="moves"></ol>
+    <p id="empty">Os lances aparecem aqui. <br>As brancas começam.</p>
+    <nav id="steps" aria-label="Navegar pelos lances">
+      <button data-do="first" aria-label="Início da partida"></button>
+      <button data-do="prev" aria-label="Lance anterior"></button>
+      <button data-do="next" aria-label="Próximo lance"></button>
+      <button data-do="last" aria-label="Último lance"></button>
+    </nav>
+    <div id="tools">
+      <button data-do="new"><span>Novo jogo</span></button>
+      <button data-do="undo"><span>Desfazer</span></button>
+      <button data-do="flip"><span>Virar</span></button>
+    </div>
+  </section>
+</div>
+
+<dialog id="result" aria-labelledby="r-title">
+  <button class="icon close" data-do="close" aria-label="Fechar"></button>
+  <i id="r-king"></i>
+  <h2 id="r-title"></h2>
+  <p id="r-why"></p>
+  <button class="primary" data-do="new" autofocus>Novo jogo</button>
+  <button class="secondary" data-do="close">Rever a partida</button>
+</dialog>
+
+<dialog id="settings" aria-labelledby="s-title">
+  <button class="icon close" data-do="close" aria-label="Fechar"></button>
+  <h2 id="s-title">Ajustes</h2>
+  <fieldset><legend>Tabuleiro</legend><div class="picks" id="themes"></div></fieldset>
+  <fieldset><legend>Peças</legend><div class="picks" id="sets"></div></fieldset>
+  <div id="switches"></div>
+  <button class="secondary" data-do="pgn">Copiar PGN da partida</button>
+  <p class="tip">No PC: setas ← → navegam pelos lances, F vira o tabuleiro e o botão direito desenha setas (com Shift, Ctrl ou Alt muda a cor).</p>
+  <details><summary>Créditos</summary><p>Peças ChesSken: adaptadas de RhosGFX (CC0), com dama própria. Papel: Nikolay Anzarov (CC BY 4.0, sem o filtro original). Clássica: Colin M.L. Burnett (BSD). Torneio: Alexis Luengas (Apache 2.0). Regras: chess.js (BSD). Fonte: Figtree (OFL).</p></details>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button>Desfazer</button></div>
+<div id="live" aria-live="polite"></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
