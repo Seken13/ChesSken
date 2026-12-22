@@ -351,3 +351,4 @@ details p { margin: 4px 0 0; }
 #tactics .op-two .primary { margin-top: 0; } #tactics .op-two .icon { flex: none; width: 48px; height: 48px; background: var(--raise); border-radius: 9px; }
 #moves li em { font-style: normal; color: var(--soft); padding-left: 8px; align-self: center; }
 #tactics .op-say { margin-bottom: 10px; }
+#tactics .op-say a { color: #a9cf7c; white-space: nowrap; }
