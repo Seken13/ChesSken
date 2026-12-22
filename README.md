@@ -16,6 +16,7 @@ App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem 
 | `src/game.ts` | Partida: lances, navegação, resultado, PGN (regras: chess.js) |
 | `src/main.ts` | Tela, ajustes e atalhos |
 | `src/sound.ts` | Sons: gravações de madeira e estilo digital |
+| `src/studio.ts` | Escolher sons lance a lance (só no PC) |
 | `src/sounds/` | Gravações: `estilo-N.wav`; o estilo principal é `meu-evento-N.wav`, gravado num tabuleiro real |
 | `src/pieces/` | Conjuntos de peças em SVG |
 

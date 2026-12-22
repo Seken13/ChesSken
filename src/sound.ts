@@ -77,15 +77,19 @@ function takes(style: string): AudioBuffer[] {
 
 const lastTake = new Map<string, number>();
 /** Uma batida: nunca a mesma gravação duas vezes seguidas, com leve variação de tom e força. */
-function tap(at: number, pitch = 1, gain = 1, set = sound.style, vary = 0.03) {
-  const list = takes(set), c = ctx!, last = lastTake.get(set);
+function tap(at: number, pitch = 1, gain = 1) {
+  const set = sound.style, list = takes(set), last = lastTake.get(set);
   let i = Math.floor(Math.random() * (list.length - (last === undefined ? 0 : 1)));
   if (last !== undefined && i >= last) i++;
   lastTake.set(set, i);
-  const src = c.createBufferSource(), g = c.createGain();
-  src.buffer = list[i];
-  src.playbackRate.value = pitch * (1 - vary + Math.random() * 2 * vary);
-  g.gain.value = gain * (0.75 + Math.random() * 0.1);
+  start(list[i], at, pitch * (0.97 + Math.random() * 0.06), gain * (0.75 + Math.random() * 0.1));
+}
+
+function start(buffer: AudioBuffer, at: number, rate: number, gain: number) {
+  const c = ctx!, src = c.createBufferSource(), g = c.createGain();
+  src.buffer = buffer;
+  src.playbackRate.value = rate;
+  g.gain.value = gain;
   src.connect(g).connect(c.destination);
   src.start(c.currentTime + at);
 }
@@ -104,18 +108,59 @@ function playWood(s: Sound) {
   }
 }
 
-/** Tabuleiro real: cada evento tem a própria gravação, tocada quase sem mexer no tom. */
+// ---------- meu tabuleiro ----------
+/** Cada situação do jogo e o grupo de gravações que ela usa de fábrica. */
+export const EVENTS = [
+  { id: 'peao', name: 'Peão' }, { id: 'peca', name: 'Peça' }, { id: 'captura', name: 'Captura' },
+  { id: 'xeque', name: 'Xeque' }, { id: 'roque', name: 'Roque' }, { id: 'promocao', name: 'Promoção' },
+  { id: 'fim', name: 'Mate' }, { id: 'arrastar', name: 'Inválido' }, { id: 'arrumar', name: 'Novo jogo' },
+] as const;
+export type EventId = (typeof EVENTS)[number]['id'];
+export const GROUPS = [
+  ...EVENTS.map((e) => ({ id: `meu-${e.id}`, name: { peca: 'Peça pesada', fim: 'Rei deitando', arrastar: 'Peça arrastando', arrumar: 'Arrumando as peças' }[e.id as string] ?? e.name })),
+  ...STYLES.filter((s) => s.id !== 'meu' && s.id !== 'digital'),
+];
+export const DIGITAL = 'digital';
+const SYNTH: Record<EventId, Sound> = { peao: 'move', peca: 'move', captura: 'capture', xeque: 'check', roque: 'castle', promocao: 'promote', fim: 'end', arrastar: 'illegal', arrumar: 'setup' };
+
+/** Escolhas do jogador: gravações que se alternam (vazio = sem som) e volume. */
+export interface Choice { takes: string[]; volume: number }
+export type Choices = Partial<Record<EventId, Choice>>;
+export const mine = { choices: {} as Choices, onPlay: undefined as ((e: EventId, take: string) => void) | undefined };
+
+export const takesOf = (group: string) => Object.keys(files).filter((k) => k.startsWith(`./sounds/${group}-`)).map((k) => k.slice(9, -4));
+export const choiceOf = (e: EventId): Choice => mine.choices[e] ?? { takes: takesOf(`meu-${e}`), volume: 1 };
+
+/** Toca uma gravação específica pelo nome, por exemplo "meu-peao-3". */
+export function playTake(id: string, e: EventId, volume = 1, at = 0) {
+  if (!ctx) return;
+  if (id === DIGITAL) { synth(SYNTH[e], volume); return; }
+  const cut = id.lastIndexOf('-'), group = id.slice(0, cut), i = takesOf(group).indexOf(id);
+  if (i < 0) return;
+  start(takes(group)[i], at, 0.988 + Math.random() * 0.024, volume * (id.startsWith('meu-') ? 0.88 : 0.8));
+}
+
+const previous = new Map<EventId, string>();
+function playEvent(e: EventId, at = 0) {
+  const { takes: list, volume } = choiceOf(e);
+  const pool = list.length > 1 ? list.filter((t) => t !== previous.get(e)) : list;
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  if (!id) return;
+  previous.set(e, id);
+  playTake(id, e, volume, at);
+  mine.onPlay?.(e, id);
+}
+
 function playMine(s: Sound, piece: string) {
-  const rec = (name: string, at = 0) => tap(at, 1, 1.1, `meu-${name}`, 0.012);
   switch (s) {
-    case 'move': rec(piece === 'p' ? 'peao' : 'peca'); break;
-    case 'capture': rec('captura'); break;
-    case 'castle': rec('roque'); break;
-    case 'check': rec('xeque'); beep(); break;
-    case 'promote': rec('promocao'); break;
-    case 'end': rec('xeque'); rec('fim', 0.38); break; // o lance final e o rei deitando
-    case 'illegal': rec('arrastar'); break;
-    case 'setup': rec('arrumar'); break;
+    case 'move': playEvent(piece === 'p' ? 'peao' : 'peca'); break;
+    case 'capture': playEvent('captura'); break;
+    case 'castle': playEvent('roque'); break;
+    case 'check': playEvent('xeque'); beep(); break;
+    case 'promote': playEvent('promocao'); break;
+    case 'end': playEvent('xeque'); playEvent('fim', 0.38); break; // o lance final e o rei deitando
+    case 'illegal': playEvent('arrastar'); break;
+    case 'setup': playEvent('arrumar'); break;
   }
 }
 
@@ -124,13 +169,19 @@ export function play(s: Sound, piece = 'p') {
   if (!sound.on || !ctx) return;
   if (sound.style === 'meu') { playMine(s, piece); return; }
   if (sound.style !== 'digital') { playWood(s); return; }
+  if (s === 'check') beep();
+  synth(s, 1);
+}
+
+/** Estilo digital. */
+function synth(s: Sound, v: number) {
   switch (s) {
-    case 'move': knock(0, 240, 0.5); break;
-    case 'capture': knock(0, 330, 0.6, 0.05); knock(0.035, 190, 0.6, 0.09); break;
-    case 'castle': case 'setup': knock(0, 240, 0.5); knock(0.11, 210, 0.5); break;
-    case 'check': knock(0, 300, 0.5); beep(); break;
-    case 'promote': knock(0, 240, 0.5); [523, 659, 784].forEach((f, i) => tone(i * 0.06, f, 0.12, 0.22)); break;
-    case 'end': knock(0, 220, 0.5); [392, 523, 659].forEach((f, i) => tone(0.08 + i * 0.1, f, 0.14, 0.5)); break;
-    case 'illegal': knock(0, 110, 0.4, 0.09); break;
+    case 'move': knock(0, 240, 0.5 * v); break;
+    case 'capture': knock(0, 330, 0.6 * v, 0.05); knock(0.035, 190, 0.6 * v, 0.09); break;
+    case 'castle': case 'setup': knock(0, 240, 0.5 * v); knock(0.11, 210, 0.5 * v); break;
+    case 'check': knock(0, 300, 0.5 * v); break;
+    case 'promote': knock(0, 240, 0.5 * v); [523, 659, 784].forEach((f, i) => tone(i * 0.06, f, 0.12 * v, 0.22)); break;
+    case 'end': knock(0, 220, 0.5 * v); [392, 523, 659].forEach((f, i) => tone(0.08 + i * 0.1, f, 0.14 * v, 0.5)); break;
+    case 'illegal': knock(0, 110, 0.4 * v, 0.09); break;
   }
 }

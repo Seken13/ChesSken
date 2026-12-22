@@ -37,6 +37,7 @@
       <button data-do="next" aria-label="Próximo lance"></button>
       <button data-do="last" aria-label="Último lance"></button>
     </nav>
+    <div id="studio" hidden></div>
     <div id="tools">
       <button data-do="new"><span>Novo jogo</span></button>
       <button data-do="undo"><span>Desfazer</span></button>
@@ -59,7 +60,7 @@
   <h2 id="s-title">Ajustes</h2>
   <fieldset><legend>Tabuleiro</legend><div class="picks" id="themes"></div></fieldset>
   <fieldset><legend>Peças</legend><div class="picks" id="sets"></div></fieldset>
-  <fieldset><legend>Som das peças</legend><div id="sounds"></div><div id="samples" role="group" aria-label="Ouvir o som escolhido"></div></fieldset>
+  <fieldset><legend>Som das peças</legend><div id="sounds"></div><div id="samples" role="group" aria-label="Ouvir o som escolhido"></div><button class="secondary pc" data-do="studio">Escolher os sons lance a lance</button></fieldset>
   <div id="switches"></div>
   <button class="secondary" data-do="pgn">Copiar PGN da partida</button>
   <p class="tip">No PC: setas ← → navegam pelos lances, F vira o tabuleiro e o botão direito desenha setas (com Shift, Ctrl ou Alt muda a cor).</p>

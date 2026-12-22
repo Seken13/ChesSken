@@ -169,3 +169,33 @@ details p { margin: 4px 0 0; }
 #toast button { color: #3f6a1c; font-weight: 750; min-height: 44px; }
 @media (min-width: 880px) { #toast { bottom: 24px; } }
 #live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------- escolher sons (só no PC) ---------- */
+.pc { display: none; }
+@media (min-width: 880px) and (hover: hover) { .pc { display: block; } }
+.studio #moves, .studio #empty, .studio #steps { display: none; }
+#studio { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#studio header { display: flex; padding: 12px 14px 8px; }
+#studio h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+#studio header button { background: var(--go); color: #16210a; font-weight: 700; border-radius: 8px; height: 36px; padding: 0 14px; }
+.events { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 0 14px; }
+.events button { height: 36px; border-radius: 8px; background: var(--raise); font-size: 14px; font-weight: 600; }
+.events button.on { background: var(--ink); color: #211f1d; }
+.hint { margin: 0; padding: 10px 14px; font-size: 15px; }
+.hint button { color: #a5d474; font-weight: 700; margin-left: 6px; }
+.list { flex: 1; overflow-y: auto; padding: 0 14px; scrollbar-width: thin; scrollbar-color: var(--raise2) transparent; border-top: 1px solid var(--raise); }
+.list h3, .list summary { margin: 0; padding: 10px 0 6px; font-size: 14px; font-weight: 650; color: var(--soft); }
+.list details { font-size: 15px; color: inherit; margin: 0; }
+.take { display: flex; align-items: center; gap: 8px; height: 40px; border-radius: 8px; padding: 0 8px 0 4px; }
+.take.now { background: #41562b; }
+.take .hear { flex: 1; display: flex; align-items: center; gap: 8px; height: 100%; text-align: left; font-size: 15px; }
+.take .hear svg { width: 18px; height: 18px; fill: currentColor; stroke: none; color: #a5d474; }
+.take .only { font-size: 13px; color: var(--soft); height: 30px; padding: 0 8px; border-radius: 6px; }
+.take .only:hover, .take .hear:hover { color: #fff; }
+.take input { width: 22px; height: 22px; margin: 0; accent-color: var(--go); cursor: pointer; }
+.vol { display: flex; align-items: center; gap: 10px; padding: 10px 14px 0; font-size: 14px; color: var(--soft); }
+.vol input { flex: 1; accent-color: var(--go); }
+.vol output { width: 44px; text-align: right; }
+.foot { display: flex; gap: 8px; padding: 10px 14px; }
+.foot button { flex: 1; height: 40px; border-radius: 8px; background: var(--raise); font-size: 14px; font-weight: 650; }
+#studio textarea { margin: 0 14px 10px; height: 60px; font: 13px monospace; background: var(--bg); color: var(--ink); border: 0; border-radius: 8px; padding: 8px; user-select: text; -webkit-user-select: text; }

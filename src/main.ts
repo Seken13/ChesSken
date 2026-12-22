@@ -5,6 +5,7 @@ import { Board, type Dest } from './board';
 import { Game, parseFen, type Saved } from './game';
 import { applyPieceSet, pieceUrl, PIECE_SETS, type Code, type Color } from './pieces';
 import * as audio from './sound';
+import { createStudio } from './studio';
 
 const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
 
@@ -16,7 +17,7 @@ const THEMES = [
   { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
   { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
 ];
-const prefs = { theme: 'verde', set: 'chessken', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false };
+const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false };
 const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
@@ -27,8 +28,9 @@ const store = {
   set(k: string, v: unknown) { try { localStorage.setItem(`chessken.${k}`, JSON.stringify(v)); } catch { /* sem armazenamento */ } },
 };
 Object.assign(prefs, store.get('prefs') ?? {});
-// Quem já usava o app passa uma vez para o som novo; depois vale o que escolher.
+// Quem já usava o app passa uma vez para os padrões novos; depois vale o que escolher.
 if (!store.get('meu')) { prefs.soundStyle = 'meu'; store.set('meu', true); }
+if (!store.get('madeira')) { Object.assign(prefs, { theme: 'madeira', set: 'cburnett' }); store.set('madeira', true); }
 
 // ---------- ícones ----------
 const ICONS: Record<string, string> = {
@@ -43,6 +45,7 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-do]')) {
 }
 
 // ---------- partida ----------
+let studio: ReturnType<typeof createStudio> | undefined;
 const game = new Game();
 const saved = store.get<Saved & { flipped?: boolean }>('game');
 if (saved) try { game.load(saved); } catch { game.reset(); }
@@ -67,7 +70,8 @@ function playMove(from: Square, to: Square, promotion?: Code[1]) {
   render(true, [from, to]);
   audio.play(game.result ? 'end' : soundOf(m), m.piece);
   $('#live').textContent = `${m.color === 'w' ? 'Brancas' : 'Pretas'}: ${m.san}`;
-  if (branched) toast('Os lances seguintes foram substituídos', before);
+  if (branched && !studio?.active) toast('Os lances seguintes foram substituídos', before);
+  if (studio?.active) return;
   if (game.result) setTimeout(showResult, 450);
   else if (prefs.autoflip) setTimeout(() => { if (board.orientation !== game.turn) { board.flip(game.turn); render(false); } }, 350);
 }
@@ -95,7 +99,7 @@ function newGame() {
   game.reset();
   render(true);
   audio.play('setup');
-  if (before.sans.length) toast('Novo jogo', before);
+  if (before.sans.length && !studio?.active) toast('Novo jogo', before);
 }
 
 // ---------- desenho ----------
@@ -127,7 +131,7 @@ function render(animate: boolean, hint?: [Square, Square]) {
   const off = (k: string, v: boolean) => document.querySelectorAll<HTMLButtonElement>(`#panel [data-do=${k}]`).forEach((b) => { b.disabled = v; });
   off('first', !game.ply); off('prev', !game.ply); off('undo', !game.ply);
   off('next', game.atEnd); off('last', game.atEnd);
-  store.set('game', { ...game.save(), flipped: board.orientation === 'b' });
+  if (!studio?.active) store.set('game', { ...game.save(), flipped: board.orientation === 'b' });
 }
 
 const PT: Record<string, string> = { K: 'Rei', Q: 'Dama', R: 'Torre', B: 'Bispo', N: 'Cavalo' };
@@ -179,8 +183,8 @@ function toast(text: string, restore?: Saved) {
 
 // ---------- ajustes ----------
 function applyPrefs() {
-  const t = THEMES.find((x) => x.id === prefs.theme) ?? THEMES[0], root = document.documentElement;
-  if (!PIECE_SETS.some((s) => s.id === prefs.set)) prefs.set = 'chessken';
+  const t = THEMES.find((x) => x.id === prefs.theme) ?? THEMES[1], root = document.documentElement;
+  if (!PIECE_SETS.some((s) => s.id === prefs.set)) prefs.set = 'cburnett';
   root.style.setProperty('--light', t.light);
   root.style.setProperty('--dark', t.dark);
   root.classList.toggle('still', !prefs.animate);
@@ -212,6 +216,7 @@ for (const input of document.querySelectorAll<HTMLInputElement>('#settings input
   else input.checked = prefs[key] as boolean;
   input.onchange = () => {
     (prefs as Record<string, unknown>)[key] = input.type === 'radio' ? input.value : input.checked;
+    if (key === 'soundStyle' && studio?.active) studio.close();
     applyPrefs();
     if (key === 'sound') audio.play('move');
     if (key === 'checkBeep') audio.play('check');
@@ -232,10 +237,19 @@ const actions: Record<string, () => void> = {
     game.takeBack();
     render(true, [m.to, m.from]);
     audio.play('move', m.piece);
-    if (cut) toast('Os lances seguintes foram removidos', before);
+    if (cut && !studio?.active) toast('Os lances seguintes foram removidos', before);
   },
   new: () => { closeDialogs(); newGame(); },
   settings: () => $<HTMLDialogElement>('#settings').showModal(),
+  studio: () => {
+    closeDialogs();
+    $('#toast').hidden = true;
+    $<HTMLInputElement>('[name=soundStyle][value=meu]').checked = true;
+    Object.assign(prefs, { soundStyle: 'meu', sound: true });
+    $<HTMLInputElement>('[name=sound]').checked = true;
+    applyPrefs();
+    studio!.open();
+  },
   close: closeDialogs,
   pgn: () => {
     closeDialogs();
@@ -272,11 +286,19 @@ addEventListener('pointerdown', audio.unlock, true);
 addEventListener('pointerup', audio.unlock, true); // o iOS só libera ao soltar o toque
 addEventListener('keydown', (e) => {
   audio.unlock();
+  if ((e.target as HTMLElement).matches('textarea, input[type=range]')) return;
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', F: 'flip' }[e.key];
   if (!k) return;
   e.preventDefault();
   actions[k]();
+});
+
+audio.mine.choices = store.get<audio.Choices>('sons') ?? {};
+studio = createStudio($('#studio'), {
+  save: (c) => store.set('sons', c),
+  snapshot: () => game.save(),
+  load: (s) => { game.load(s); render(true); },
 });
 
 applyPrefs();
