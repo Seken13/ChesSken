@@ -16,7 +16,7 @@ const THEMES = [
   { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
   { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
 ];
-const prefs = { theme: 'verde', set: 'chessken', sound: true, soundStyle: 'leve', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false };
+const prefs = { theme: 'verde', set: 'chessken', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false };
 const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
@@ -27,6 +27,8 @@ const store = {
   set(k: string, v: unknown) { try { localStorage.setItem(`chessken.${k}`, JSON.stringify(v)); } catch { /* sem armazenamento */ } },
 };
 Object.assign(prefs, store.get('prefs') ?? {});
+// Quem já usava o app passa uma vez para o som novo; depois vale o que escolher.
+if (!store.get('meu')) { prefs.soundStyle = 'meu'; store.set('meu', true); }
 
 // ---------- ícones ----------
 const ICONS: Record<string, string> = {
@@ -63,7 +65,7 @@ function playMove(from: Square, to: Square, promotion?: Code[1]) {
   const m = game.play(from, to, promotion as never);
   if (!m) { render(false); return; }
   render(true, [from, to]);
-  audio.play(game.result ? 'end' : soundOf(m));
+  audio.play(game.result ? 'end' : soundOf(m), m.piece);
   $('#live').textContent = `${m.color === 'w' ? 'Brancas' : 'Pretas'}: ${m.san}`;
   if (branched) toast('Os lances seguintes foram substituídos', before);
   if (game.result) setTimeout(showResult, 450);
@@ -84,7 +86,7 @@ function go(ply: number) {
   const forward = game.ply === from + 1, back = game.ply === from - 1;
   const m = game.moves[forward ? from : from - 1];
   render(true, forward ? [m.from, m.to] : back ? [m.to, m.from] : undefined);
-  audio.play(forward ? soundOf(m) : 'move');
+  audio.play(forward ? soundOf(m) : 'move', (forward || back ? m : game.last)?.piece);
 }
 
 /** Guarda a partida para o "Desfazer" do aviso antes de uma ação destrutiva. */
@@ -92,7 +94,7 @@ function newGame() {
   const before = game.save();
   game.reset();
   render(true);
-  audio.play('castle');
+  audio.play('setup');
   if (before.sans.length) toast('Novo jogo', before);
 }
 
@@ -185,7 +187,7 @@ function applyPrefs() {
   root.classList.toggle('no-coords', !prefs.coords);
   applyPieceSet(prefs.set);
   root.classList.toggle('no-check', !prefs.checkRed);
-  if (!audio.STYLES.some((s) => s.id === prefs.soundStyle)) prefs.soundStyle = 'leve';
+  if (!audio.STYLES.some((s) => s.id === prefs.soundStyle)) prefs.soundStyle = 'meu';
   Object.assign(audio.sound, { on: prefs.sound, style: prefs.soundStyle, beep: prefs.checkBeep });
   board.showDests = prefs.dests;
   board.repaint();
@@ -199,9 +201,10 @@ PIECE_SETS.forEach((s, i) => {
   el.style.backgroundImage = `${pieceUrl(s.id, 'wn')},${pieceUrl(s.id, 'bq')}`;
 });
 $('#sounds').innerHTML = audio.STYLES.map((s) => `<label><input type="radio" name="soundStyle" value="${s.id}"><b>${s.name}</b></label>`).join('');
-const SAMPLES: [audio.Sound, string][] = [['move', 'Lance'], ['capture', 'Captura'], ['check', 'Xeque'], ['castle', 'Roque'], ['end', 'Fim']];
-$('#samples').innerHTML = SAMPLES.map(([s, name]) => `<button data-sample="${s}">${name}</button>`).join('');
-$('#samples').onclick = (e) => { const s = (e.target as HTMLElement).dataset.sample; if (s) audio.play(s as audio.Sound); };
+const SAMPLES: [audio.Sound, string][] = [['move', 'Peão'], ['move', 'Peça'], ['capture', 'Captura'], ['check', 'Xeque'],
+  ['castle', 'Roque'], ['promote', 'Promoção'], ['end', 'Mate'], ['setup', 'Novo jogo']];
+$('#samples').innerHTML = SAMPLES.map(([s, name]) => `<button data-sample="${s}" data-piece="${name === 'Peça' ? 'q' : 'p'}">${name}</button>`).join('');
+$('#samples').onclick = (e) => { const d = (e.target as HTMLElement).dataset; if (d.sample) audio.play(d.sample as audio.Sound, d.piece); };
 $('#switches').innerHTML = SWITCHES.map(([k, name]) => `<label>${name}<input type="checkbox" role="switch" name="${k}"></label>`).join('');
 for (const input of document.querySelectorAll<HTMLInputElement>('#settings input')) {
   const key = input.name as keyof typeof prefs;
@@ -228,7 +231,7 @@ const actions: Record<string, () => void> = {
     if (!m) return;
     game.takeBack();
     render(true, [m.to, m.from]);
-    audio.play('move');
+    audio.play('move', m.piece);
     if (cut) toast('Os lances seguintes foram removidos', before);
   },
   new: () => { closeDialogs(); newGame(); },

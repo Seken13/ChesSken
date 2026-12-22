@@ -77,11 +77,12 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   const s = await open({ viewport: { width: 1280, height: 800 } }, { start: '4k3/8/8/8/8/8/8/R3K3 w - - 0 1', sans: [], ply: 0 });
   await s.evaluate(() => { window.n = { buf: 0, osc: 0 }; for (const [C, k] of [[AudioBufferSourceNode, 'buf'], [OscillatorNode, 'osc']]) { const f = C.prototype.start; C.prototype.start = function (...a) { if (k === 'osc' || this.buffer.length > 0) window.n[k]++; return f.apply(this, a); }; } });
   const take = () => s.evaluate(() => { const r = [window.n.buf, window.n.osc]; window.n = { buf: 0, osc: 0 }; return r; });
-  await s.dragSq('a1', 'a2'); assert.deepEqual(await take(), [1, 0]); // madeira por padrão, sem tom artificial
-  await s.dragSq('e8', 'e7'); await take(); await s.dragSq('a2', 'a7'); assert.deepEqual(await take(), [2, 1]); // xeque: dois toques + bip
+  await s.dragSq('a1', 'a2'); assert.deepEqual(await take(), [1, 0]); // gravação por padrão, sem tom artificial
+  await s.dragSq('e8', 'e7'); await take(); await s.dragSq('a2', 'a7'); assert.deepEqual(await take(), [1, 1]); // xeque: gravação + bip
   assert(await s.locator('.check').isVisible());
   await s.click('[data-do=settings]'); await s.shot('pc-sons'); await take();
-  await s.locator('[name=checkBeep]').click(); assert.deepEqual(await take(), [2, 0]);
+  await s.locator('[name=checkBeep]').click(); assert.deepEqual(await take(), [1, 0]);
+  for (const [i, n] of [1, 1, 1, 1, 1, 1, 2, 1].entries()) { await s.locator('#samples button').nth(i).click(); assert.deepEqual(await take(), [n, 0], 'amostra ' + i); }
   await s.locator('[name=checkRed]').click(); assert(!await s.locator('.check').isVisible());
   for (const k of ['macica', 'tabua', 'feltro']) { await s.locator(`[value=${k}]`).click(); await s.waitForTimeout(500); assert.deepEqual(await take(), [3, 0], k); }
   await s.locator('[value=digital]').click(); await s.waitForTimeout(500); assert((await take())[1] > 0);

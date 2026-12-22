@@ -1,16 +1,17 @@
-/** Sons do tabuleiro: gravações reais de madeira (src/sounds) ou o estilo digital, sintetizado. */
-export type Sound = 'move' | 'capture' | 'castle' | 'check' | 'promote' | 'end' | 'illegal';
+/** Sons do tabuleiro: gravações reais (src/sounds) ou o estilo digital, sintetizado. */
+export type Sound = 'move' | 'capture' | 'castle' | 'check' | 'promote' | 'end' | 'illegal' | 'setup';
 
 let ctx: AudioContext | undefined;
 let noise: AudioBuffer;
 export const STYLES = [
+  { id: 'meu', name: 'Meu tabuleiro' },
   { id: 'leve', name: 'Madeira leve' },
   { id: 'macica', name: 'Madeira maciça' },
   { id: 'tabua', name: 'Tábua' },
   { id: 'feltro', name: 'Base de feltro' },
   { id: 'digital', name: 'Digital' },
 ];
-export const sound = { on: true, style: 'leve', beep: true };
+export const sound = { on: true, style: 'meu', beep: true };
 
 /** O navegador (sobretudo o iOS) só libera áudio dentro de um toque. */
 export function unlock() {
@@ -74,16 +75,16 @@ function takes(style: string): AudioBuffer[] {
   return list;
 }
 
-let lastTake = -1;
+const lastTake = new Map<string, number>();
 /** Uma batida: nunca a mesma gravação duas vezes seguidas, com leve variação de tom e força. */
-function tap(at: number, pitch = 1, gain = 1) {
-  const list = takes(sound.style), c = ctx!;
-  let i = Math.floor(Math.random() * (list.length - 1));
-  if (i >= lastTake && lastTake >= 0) i++;
-  lastTake = i;
+function tap(at: number, pitch = 1, gain = 1, set = sound.style, vary = 0.03) {
+  const list = takes(set), c = ctx!, last = lastTake.get(set);
+  let i = Math.floor(Math.random() * (list.length - (last === undefined ? 0 : 1)));
+  if (last !== undefined && i >= last) i++;
+  lastTake.set(set, i);
   const src = c.createBufferSource(), g = c.createGain();
   src.buffer = list[i];
-  src.playbackRate.value = pitch * (0.97 + Math.random() * 0.06);
+  src.playbackRate.value = pitch * (1 - vary + Math.random() * 2 * vary);
   g.gain.value = gain * (0.75 + Math.random() * 0.1);
   src.connect(g).connect(c.destination);
   src.start(c.currentTime + at);
@@ -95,7 +96,7 @@ function playWood(s: Sound) {
   switch (s) {
     case 'move': tap(0); break;
     case 'capture': tap(0, 1.35, 0.55); tap(0.05, 0.94); break; // peça na peça, depois na casa
-    case 'castle': tap(0); tap(0.13, 0.95, 0.9); break;
+    case 'castle': case 'setup': tap(0); tap(0.13, 0.95, 0.9); break;
     case 'check': tap(0, 1.14); tap(0.075, 1.3, 0.4); beep(); break; // mais agudo, com um segundo toque leve
     case 'promote': tap(0); tap(0.1, 1.12, 0.8); tap(0.2, 1.26, 0.8); break;
     case 'end': tap(0, 0.95); tap(0.16, 0.88, 0.9); tap(0.42, 0.8); break;
@@ -103,13 +104,30 @@ function playWood(s: Sound) {
   }
 }
 
-export function play(s: Sound) {
+/** Tabuleiro real: cada evento tem a própria gravação, tocada quase sem mexer no tom. */
+function playMine(s: Sound, piece: string) {
+  const rec = (name: string, at = 0) => tap(at, 1, 1.1, `meu-${name}`, 0.012);
+  switch (s) {
+    case 'move': rec(piece === 'p' ? 'peao' : 'peca'); break;
+    case 'capture': rec('captura'); break;
+    case 'castle': rec('roque'); break;
+    case 'check': rec('xeque'); beep(); break;
+    case 'promote': rec('promocao'); break;
+    case 'end': rec('xeque'); rec('fim', 0.38); break; // o lance final e o rei deitando
+    case 'illegal': rec('arrastar'); break;
+    case 'setup': rec('arrumar'); break;
+  }
+}
+
+/** `piece` é a letra da peça que andou: no tabuleiro real, peão e peça pesada soam diferente. */
+export function play(s: Sound, piece = 'p') {
   if (!sound.on || !ctx) return;
+  if (sound.style === 'meu') { playMine(s, piece); return; }
   if (sound.style !== 'digital') { playWood(s); return; }
   switch (s) {
     case 'move': knock(0, 240, 0.5); break;
     case 'capture': knock(0, 330, 0.6, 0.05); knock(0.035, 190, 0.6, 0.09); break;
-    case 'castle': knock(0, 240, 0.5); knock(0.11, 210, 0.5); break;
+    case 'castle': case 'setup': knock(0, 240, 0.5); knock(0.11, 210, 0.5); break;
     case 'check': knock(0, 300, 0.5); beep(); break;
     case 'promote': knock(0, 240, 0.5); [523, 659, 784].forEach((f, i) => tone(i * 0.06, f, 0.12, 0.22)); break;
     case 'end': knock(0, 220, 0.5); [392, 523, 659].forEach((f, i) => tone(0.08 + i * 0.1, f, 0.14, 0.5)); break;

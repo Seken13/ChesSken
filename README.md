@@ -16,11 +16,11 @@ App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem 
 | `src/game.ts` | Partida: lances, navegação, resultado, PGN (regras: chess.js) |
 | `src/main.ts` | Tela, ajustes e atalhos |
 | `src/sound.ts` | Sons: gravações de madeira e estilo digital |
-| `src/sounds/` | Gravações: `estilo-1.wav` a `estilo-5.wav`, mono, 16 bits |
+| `src/sounds/` | Gravações: `estilo-N.wav`; o estilo principal é `meu-evento-N.wav`, gravado num tabuleiro real |
 | `src/pieces/` | Conjuntos de peças em SVG |
 
 Créditos das peças: `chessken` adaptado de RhosGFX (CC0), com dama própria; `papercut` de Nikolay Anzarov (CC BY 4.0, filtro removido);
 `cburnett` de Colin M.L. Burnett (BSD); `chessnut` de Alexis Luengas (Apache 2.0).
 Sons de madeira: Impact Sounds, de Kenney (CC0).
 
-`tools/gravador.html`: gravador guiado (PC) para criar sons a partir de um tabuleiro real. Abra com duplo clique.
+`tools/gravador.html`: gravador guiado (PC) para criar sons a partir de um tabuleiro real. Abra com duplo clique. Depois, `python3 -I tools/preparar-sons.py sons-chessken.zip` corta e nivela; os tempos de cada batida estão no script e valem para o pacote atual.

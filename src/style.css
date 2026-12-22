@@ -146,12 +146,13 @@ legend { padding: 0 0 8px; color: var(--soft); font-size: 14px; }
 .picks input:checked + i { outline: 3px solid var(--go); outline-offset: 2px; }
 .picks input:focus-visible + i { outline: 3px solid #fff; outline-offset: 2px; }
 #sounds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#sounds label:first-child { grid-column: 1 / -1; }
 #sounds label { position: relative; cursor: pointer; }
 #sounds input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 #sounds b { display: grid; place-items: center; min-height: 44px; border-radius: 8px; background: var(--raise); font-size: 15px; font-weight: 600; }
 #sounds input:checked + b { outline: 3px solid var(--go); outline-offset: -1px; }
 #sounds input:focus-visible + b { outline: 3px solid #fff; }
-#samples { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-top: 8px; }
+#samples { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }
 #samples button { min-height: 44px; font-size: 14px; color: var(--soft); border-radius: 8px; }
 #samples button:active { background: var(--raise2); color: var(--ink); }
 #switches { margin-top: 14px; }
