@@ -25,8 +25,8 @@ i { display: inline-block; background: center/contain no-repeat; }
 #app { height: 100%; display: grid; grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: var(--sat) 0 var(--sab); }
 #panel { display: contents; }
 header { grid-area: 1 / 1; display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 4px 12px; }
-h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
-.logo { width: 30px; height: 30px; background-color: var(--go); background-size: 84%; border-radius: 7px; }
+h1 { white-space: nowrap; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 8px; }
+.logo { flex: none; width: 30px; height: 30px; background-color: var(--go); background-size: 84%; border-radius: 7px; }
 
 #stage { grid-area: 3 / 1; container-type: size; display: grid; place-items: center; }
 #table { --b: round(down, min(100cqw, 100cqh - 104px), 8px); width: var(--b); }
@@ -199,3 +199,33 @@ details p { margin: 4px 0 0; }
 .foot { display: flex; gap: 8px; padding: 10px 14px; }
 .foot button { flex: 1; height: 40px; border-radius: 8px; background: var(--raise); font-size: 14px; font-weight: 650; }
 #studio textarea { margin: 0 14px 10px; height: 60px; font: 13px monospace; background: var(--bg); color: var(--ink); border: 0; border-radius: 8px; padding: 8px; user-select: text; -webkit-user-select: text; }
+
+/* ---------- tabuleiro ampliado e modo foco (PC) ---------- */
+.bar { display: flex; }
+#focusbar { display: none; }
+@media (min-width: 880px) and (hover: hover) { .icon.pc { display: grid; } }
+.icon[aria-pressed=true] { color: var(--ink); background: var(--raise); }
+@media (min-width: 880px) {
+  /* Jogadores ao lado: o tabuleiro usa a altura inteira. */
+  .wide #table, .focus #table { --b: round(down, min(100cqh, 100cqw - 152px), 8px); width: auto; display: grid; grid-template: auto minmax(0, 1fr) auto / var(--b) 140px; column-gap: 12px; }
+  .wide #board, .focus #board { grid-area: 1 / 1 / 4 / 2; }
+  .wide #top, .focus #top { grid-area: 1 / 2; }
+  .wide #bottom, .focus #bottom { grid-area: 3 / 2; flex-direction: column-reverse; }
+  .wide .player, .focus .player { height: auto; flex-wrap: nowrap; padding: 0; gap: 8px; align-items: flex-start; }
+  .wide #top, .focus #top { flex-direction: column; }
+  .wide .player > div, .focus .player > div { flex: none; width: 100%; }
+  .wide .taken, .focus .taken { height: auto; min-height: 18px; flex-wrap: wrap; }
+  .wide .player small:empty, .focus .player small:empty { display: none; }
+
+  .wide #app { grid-template: auto minmax(0, 1fr) / clamp(240px, 23vw, 340px) minmax(0, 1fr); padding-top: 8px; padding-bottom: 8px; }
+  .wide #stage { grid-area: 1 / 2 / 3 / 3; }
+  .wide header { grid-area: 1 / 1; padding-top: 0; }
+  .wide #panel { grid-area: 2 / 1; }
+
+  .focus #app { grid-template: minmax(0, 1fr) / minmax(0, 1fr); padding: 0; }
+  .focus #app > header, .focus #panel { display: none; }
+  .focus #stage { grid-area: 1 / 1; }
+  .focus #board { border-radius: 0; }
+  .focus #focusbar { grid-area: 2 / 2; align-self: center; display: grid; grid-template-columns: 44px 44px; gap: 4px; opacity: .55; }
+  .focus #focusbar:hover, .focus #focusbar:focus-within { opacity: 1; }
+}

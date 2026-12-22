@@ -116,6 +116,25 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   await s.setViewportSize({ width: 393, height: 759 }); await s.click('[data-do=settings]'); assert(!await s.locator('[data-do=studio]').isVisible());
   assert.deepEqual(s.errors, []); ok('escolher sons lance a lance');
   };
+  const modos = async () => {
+  const s = await open({ viewport: { width: 1366, height: 650 } }); // notebook com as barras do navegador
+  const size = async () => { const r = await s.locator('#board').boundingBox(); assert(r.x >= 0 && r.y >= 0 && r.x + r.width <= s.viewportSize().width && r.y + r.height <= s.viewportSize().height, JSON.stringify(r)); assert.equal(r.width, r.height); return r.width; };
+  for (const m of [['e2', 'e4'], ['d7', 'd5'], ['e4', 'd5'], ['d8', 'd5']]) await s.dragSq(...m);
+  const normal = await size(); await s.click('[data-do=layout]'); const wide = await size();
+  const list = await s.locator('#moves').boundingBox(); assert(list.x + list.width <= (await s.locator('#board').boundingBox()).x); // lances à esquerda
+  await s.dragSq('b1', 'c3'); assert.match(await s.sans(), /Nc3$/); await s.shot('ampliado');
+  await s.click('[data-do=focus]'); await s.waitForFunction(() => document.fullscreenElement); const focus = await size();
+  console.log('   tabuleiro em 1366x650: normal', normal, 'ampliado', wide, 'foco', focus); assert(normal < wide && wide < focus);
+  await s.dragSq('d5', 'a5'); assert.match(await s.sans(), /Qa5$/); await s.shot('foco');
+  await s.locator('#focusbar [data-do=prev]').click(); await s.locator('#focusbar [data-do=next]').click(); assert.match(await s.sans(), /Qa5$/);
+  await s.locator('#focusbar [data-do=unfocus]').click(); await s.waitForFunction(() => !document.fullscreenElement); assert.equal(await size(), wide);
+  await s.keyboard.press('t'); await s.waitForFunction(() => document.fullscreenElement); await s.evaluate(() => document.exitFullscreen()); await s.waitForFunction(() => !document.documentElement.classList.contains('focus')); // Esc do navegador
+  await s.evaluate(() => { Element.prototype.requestFullscreen = () => Promise.reject(new Error('negado')); }); await s.keyboard.press('t'); await s.waitForSelector('#toast:not([hidden])'); assert.match(await s.textContent('#toast'), /F11/); await s.keyboard.press('Escape'); assert.equal(await size(), wide);
+  await s.reload(); assert.equal(await size(), wide); // lembra o ampliado
+  for (const [w, h] of [[1920, 950], [1280, 720], [1000, 900], [890, 600]]) { await s.setViewportSize({ width: w, height: h }); await size(); if (w === 890) await s.shot('ampliado-890'); }
+  await s.setViewportSize({ width: 393, height: 759 }); assert.equal(await size(), 392); assert(!await s.locator('[data-do=focus]').isVisible());
+  assert.deepEqual(s.errors, []); ok('tabuleiro ampliado e modo foco');
+  };
   // Toque de verdade (dedo arrastando) via CDP
   const dedo = async () => {
   const t = await open(i16); assert.equal((await t.locator('#board').boundingBox()).width, 392); await t.shot('fone-inicio'); // antes do 1º lance
@@ -130,6 +149,6 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   for (const [n, w, h] of [['deitado', 852, 393], ['painel', 700, 800], ['tablet', 1024, 700]]) { await t.setViewportSize({ width: w, height: h }); await t.shot(n); }
 
   };
-  await Promise.all([pc(), mate(), toque(), dedo(), som(), estudio()]);
+  await Promise.all([pc(), mate(), toque(), dedo(), som(), estudio(), modos()]);
   await b.close(); console.log('todos passaram');
 })().catch((e) => { console.error(e); process.exit(1); });

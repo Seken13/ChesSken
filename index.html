@@ -17,13 +17,23 @@
 <div id="app">
   <header>
     <h1><i class="logo wn"></i>ChesSken</h1>
-    <button class="icon" data-do="settings" aria-label="Ajustes"></button>
+    <div class="bar">
+      <button class="icon pc" data-do="layout" aria-label="Tabuleiro ampliado, lances à esquerda" title="Tabuleiro ampliado (A)"></button>
+      <button class="icon pc" data-do="focus" aria-label="Modo foco em tela cheia" title="Modo foco (T)"></button>
+      <button class="icon" data-do="settings" aria-label="Ajustes" title="Ajustes"></button>
+    </div>
   </header>
 
   <main id="stage">
     <div id="table">
       <div class="player" id="top"></div>
       <div id="board" role="application" aria-label="Tabuleiro de xadrez"></div>
+      <div id="focusbar" role="group" aria-label="Modo foco">
+        <button class="icon" data-do="prev" aria-label="Lance anterior"></button>
+        <button class="icon" data-do="next" aria-label="Próximo lance"></button>
+        <button class="icon" data-do="flip" aria-label="Virar o tabuleiro"></button>
+        <button class="icon" data-do="unfocus" aria-label="Sair do modo foco" title="Sair (Esc)"></button>
+      </div>
       <div class="player" id="bottom"></div>
     </div>
   </main>
@@ -63,7 +73,7 @@
   <fieldset><legend>Som das peças</legend><div id="sounds"></div><div id="samples" role="group" aria-label="Ouvir o som escolhido"></div><button class="secondary pc" data-do="studio">Escolher os sons lance a lance</button></fieldset>
   <div id="switches"></div>
   <button class="secondary" data-do="pgn">Copiar PGN da partida</button>
-  <p class="tip">No PC: setas ← → navegam pelos lances, F vira o tabuleiro e o botão direito desenha setas (com Shift, Ctrl ou Alt muda a cor).</p>
+  <p class="tip">No PC: setas ← → navegam pelos lances, F vira o tabuleiro, A amplia, T entra no modo foco e o botão direito desenha setas (com Shift, Ctrl ou Alt muda a cor).</p>
   <details><summary>Créditos</summary><p>Peças ChesSken: adaptadas de RhosGFX (CC0), com dama própria. Papel: Nikolay Anzarov (CC BY 4.0, sem o filtro original). Clássica: Colin M.L. Burnett (BSD). Torneio: Alexis Luengas (Apache 2.0). Meu tabuleiro: gravações próprias. Outras madeiras: Kenney (CC0). Regras: chess.js (BSD). Fonte: Figtree (OFL).</p></details>
 </dialog>
 

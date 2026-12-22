@@ -17,7 +17,7 @@ const THEMES = [
   { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
   { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
 ];
-const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false };
+const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false, wide: false };
 const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
@@ -36,6 +36,7 @@ if (!store.get('madeira')) { Object.assign(prefs, { theme: 'madeira', set: 'cbur
 const ICONS: Record<string, string> = {
   first: 'M6 5v14M19 5l-9 7 9 7z', prev: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7', last: 'M18 5v14M5 5l9 7-9 7z',
   new: 'M12 5v14M5 12h14', undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3', flip: 'M7 4v15M3.500 15.500L7 19l3.500-3.500M17 20V5M13.500 8.500L17 5l3.500 3.500',
+  layout: 'M4 5h16v14H4zM9.500 5v14', focus: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5', unfocus: 'M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5',
   close: 'M6 6l12 12M18 6L6 18',
   settings: 'M4 7h9M19 7h1M4 17h1M11 17h9M16 4.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5zM8 14.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5z',
 };
@@ -128,7 +129,7 @@ function render(animate: boolean, hint?: [Square, Square]) {
   strip($('#top'), board.orientation === 'w' ? 'b' : 'w');
   renderMoves();
 
-  const off = (k: string, v: boolean) => document.querySelectorAll<HTMLButtonElement>(`#panel [data-do=${k}]`).forEach((b) => { b.disabled = v; });
+  const off = (k: string, v: boolean) => document.querySelectorAll<HTMLButtonElement>(`#app [data-do=${k}]`).forEach((b) => { b.disabled = v; });
   off('first', !game.ply); off('prev', !game.ply); off('undo', !game.ply);
   off('next', game.atEnd); off('last', game.atEnd);
   if (!studio?.active) store.set('game', { ...game.save(), flipped: board.orientation === 'b' });
@@ -187,6 +188,8 @@ function applyPrefs() {
   if (!PIECE_SETS.some((s) => s.id === prefs.set)) prefs.set = 'cburnett';
   root.style.setProperty('--light', t.light);
   root.style.setProperty('--dark', t.dark);
+  root.classList.toggle('wide', prefs.wide);
+  $('[data-do=layout]').setAttribute('aria-pressed', String(prefs.wide));
   root.classList.toggle('still', !prefs.animate);
   root.classList.toggle('no-coords', !prefs.coords);
   applyPieceSet(prefs.set);
@@ -224,6 +227,22 @@ for (const input of document.querySelectorAll<HTMLInputElement>('#settings input
   };
 }
 
+// ---------- modo foco ----------
+const root = document.documentElement, focused = () => root.classList.contains('focus');
+function enterFocus() {
+  if (focused() || !matchMedia('(min-width: 880px)').matches) return;
+  root.classList.add('focus');
+  const manual = () => { if (focused()) toast('Aperte F11 para esconder as barras do navegador'); };
+  // Tela cheia de verdade, como o F11. Alguns navegadores podem recusar.
+  try { root.requestFullscreen({ navigationUI: 'hide' }).catch(manual); } catch { manual(); }
+}
+function leaveFocus() {
+  root.classList.remove('focus');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+// Esc em tela cheia é do navegador: ao sair dela, sai do modo foco também.
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) leaveFocus(); });
+
 // ---------- comandos ----------
 const actions: Record<string, () => void> = {
   first: () => go(0),
@@ -250,6 +269,9 @@ const actions: Record<string, () => void> = {
     applyPrefs();
     studio!.open();
   },
+  layout: () => { prefs.wide = !prefs.wide; applyPrefs(); },
+  focus: () => (focused() ? leaveFocus() : enterFocus()),
+  unfocus: leaveFocus,
   close: closeDialogs,
   pgn: () => {
     closeDialogs();
@@ -288,7 +310,8 @@ addEventListener('keydown', (e) => {
   audio.unlock();
   if ((e.target as HTMLElement).matches('textarea, input[type=range]')) return;
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', F: 'flip' }[e.key];
+  const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', a: 'layout', t: 'focus' }[e.key.length > 1 ? e.key : e.key.toLowerCase()];
+  if (e.key === 'Escape' && focused()) leaveFocus();
   if (!k) return;
   e.preventDefault();
   actions[k]();
