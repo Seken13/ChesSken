@@ -19,6 +19,8 @@ App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem 
 | `src/openings.ts` | Treino de aberturas: repertório, repetição espaçada, linhas próprias |
 | `src/data/courses.txt` | Repertórios prontos. Confira com `node tools/conferir-aberturas.cjs` depois de editar |
 | `src/games.ts` | Aba Partidas: buscar do chess.com, relatório, rever e treinar os próprios erros |
+| `src/tactics.ts` | Aba Táticas: meta de 20, escolha dos problemas, revisão dos erros |
+| `src/puzzles.ts` | Base de problemas, temas, rating e tempo de referência |
 | `src/review.ts` | Leitura das partidas e análise de cada erro (gravidade, tipo, se o adversário aproveitou) |
 | `src/insights.ts` | Agrupa os erros e ordena pelo custo real |
 | `src/db.ts`, `src/engine.ts` | Base no aparelho (IndexedDB) e Stockfish em segundo plano |
@@ -43,3 +45,7 @@ Em `courses.txt`, `##` abre uma seção, `@` marca o lance do adversário que d�
 Cada posição recebe 3 mil nós, e os trechos suspeitos, 40 mil; ao mudar isso, suba `VERSION` em `src/review.ts` para as partidas guardadas serem refeitas.
 
 O motor em `src/engine/` é o Stockfish.js 19 lite (GPL v3), sem modificações: veja `src/engine/LEIA-ME.md`.
+
+## Problemas táticos
+
+`src/data/puzzles.txt` vem da base aberta do Lichess (CC0), pela cópia em github.com/mcognetta/lichess-combined-puzzle-game-db. `node tools/preparar-taticas.cjs <arquivo.ndjson>` filtra os bem votados e confere cada solução. Os textos dos temas ficam em `src/data/themes.json`.

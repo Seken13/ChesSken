@@ -11,7 +11,9 @@ export interface Host {
   ply(): number;
   turn(): Color;
   /** Mostra uma posição de uma vez. */
-  show(moves: string[], ply?: number): void;
+  show(moves: string[], ply?: number, start?: string): void;
+  /** Anda pelos lances já jogados. */
+  step(by: number): void;
   /** Joga um lance com animação e som. */
   play(san: string): Move | undefined;
   resolve(san: string): Move | undefined;
@@ -428,6 +430,8 @@ export function createOpenings(el: HTMLElement, host: Host) {
   });
 
   return {
+    /** Situação de hoje, para a rotina: aberturas antes das táticas. */
+    today() { if (!kept) load(); return { due: dueItems().length, has: reps().length > 0, done: data.days.includes(today()) }; },
     get active() { return !!kept; },
     get canStep() { return canStep; },
     /** O tabuleiro só aceita peças quando alguma tela espera um lance. */

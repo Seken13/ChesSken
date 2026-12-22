@@ -17,12 +17,14 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [ ] Escolher a defesa contra 1.d4: Grünfeld ou Gambito da Dama Recusado (as duas estão no app para experimentar)
 - [ ] Importar linhas de PGN com variações
 
-## 3. Táticas
-- Problemas da base aberta do Lichess (CC0), offline, com temas em português (peça pendurada, garfo, cravada...)
-- Meta diária de 20, com sequência de dias
-- Rating próprio, começando perto de 1215 (Chess Tempo, blitz fácil)
-- **Acerto é acerto, mesmo lento.** O tempo não tira ponto: aparece à parte, comparado com o esperado, para mostrar onde está lento
-- Os erros voltam em outros dias
+## 3. Táticas (primeira versão pronta)
+- [x] 16 mil problemas da base aberta do Lichess (CC0), offline, com temas em português
+- [x] Meta diária de 20, com sequência de dias; lembra das aberturas antes
+- [x] Rating próprio, começando em 1215
+- [x] **Acerto é acerto, mesmo lento.** O tempo aparece à parte, comparado com uma referência
+- [x] Os erros voltam em 1, 3, 7 e 21 dias
+- [x] Temas escolhidos pelo que mais custa nas partidas
+- [ ] Misturar posições das próprias partidas na meta do dia
 
 ## 4. Jogar contra o computador
 Níveis de força, relógio, pré-lances. Avaliar a licença do motor (Stockfish é GPL).
@@ -31,7 +33,7 @@ Níveis de força, relógio, pré-lances. Avaliar a licença do motor (Stockfish
 - [x] Buscar partidas do chess.com ou importar PGN; base guardada no aparelho
 - [x] Erros por tipo, fase, relógio e abertura, em ordem de custo real (gravidade × quanto o adversário aproveitou)
 - [x] Comparar com o repertório e treinar as próprias posições
-- [ ] Usar o erro mais caro para escolher os temas do treino tático
+- [x] Usar o erro mais caro para escolher os temas do treino tático
 - [ ] Partidas do Lichess
 
 ## 6. Instalação e sincronização

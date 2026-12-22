@@ -8,6 +8,8 @@ import * as audio from './sound';
 import { nameOf } from './book';
 import { preload } from './engine';
 import { createGames } from './games';
+import { createTactics } from './tactics';
+import { puzzles } from './puzzles';
 import { createOpenings, type Host } from './openings';
 import { createStudio } from './studio';
 
@@ -53,8 +55,9 @@ for (const b of document.querySelectorAll<HTMLElement>('[data-do]')) {
 let studio: ReturnType<typeof createStudio> | undefined;
 let openings: ReturnType<typeof createOpenings> | undefined;
 let games: ReturnType<typeof createGames> | undefined;
-/** Seção que está usando o tabuleiro agora (aberturas ou partidas). */
-const section = () => (openings?.active ? openings : games?.active ? games : undefined);
+let tactics: ReturnType<typeof createTactics> | undefined;
+/** Seção que está usando o tabuleiro agora (aberturas, táticas ou partidas). */
+const section = () => [openings, tactics, games].find((x) => x?.active);
 /** Fora da partida normal: nada é salvo por cima dela nem aparecem os avisos dela. */
 const away = () => !!(studio?.active || section());
 const game = new Game();
@@ -159,11 +162,11 @@ function notate(m: { san: string; color: Color }) {
 
 let drawn: Move[] = [];
 function renderMoves() {
-  const ol = $('#moves'), ms = game.moves;
+  const ol = $('#moves'), ms = game.moves, k = game.start.split(' ')[1] === 'b' ? 1 : 0;
   // Só redesenha a lista quando os lances mudam; navegar apenas troca o destaque.
   if (drawn.length !== ms.length || drawn.some((m, i) => m !== ms[i])) {
     drawn = [...ms];
-    ol.innerHTML = ms.map((m, i) => (i % 2 ? '' : `${i ? '</li>' : ''}<li><span>${i / 2 + 1}.</span>`)
+    ol.innerHTML = ms.map((m, i) => ((i + k) % 2 && i ? '' : `${i ? '</li>' : ''}<li><span>${Math.floor((i + k) / 2) + 1}.</span>${i || !k ? '' : '<em>…</em>'}`)
       + `<button data-ply="${i + 1}" aria-label="${m.san}">${notate(m)}</button>`).join('') + (ms.length ? '</li>' : '');
   }
   $('#empty').hidden = ms.length > 0;
@@ -351,7 +354,8 @@ const host: Host = {
   fens: () => game.moves.slice(0, game.ply).map((x) => x.after),
   ply: () => game.ply,
   turn: () => game.turn,
-  show: (moves, ply = moves.length) => { game.load({ start: DEFAULT_POSITION, sans: moves, ply }); render(true); },
+  show: (moves, ply = moves.length, start = DEFAULT_POSITION) => { game.load({ start, sans: moves, ply }); render(true); },
+  step: (by) => go(game.ply + by),
   resolve: (san) => game.view.moves({ verbose: true }).find((x) => x.san === san),
   play(san) { const x = this.resolve(san); if (x) playMove(x.from, x.to, x.promotion); return x; },
   commit: (from, to, promotion) => playMove(from, to, promotion),
@@ -368,12 +372,13 @@ const host: Host = {
 };
 openings = createOpenings($('#openings'), host);
 games = createGames($('#games'), host, (text) => { if (!games?.active) toast(text); });
+tactics = createTactics($('#tactics'), host, { openings: () => openings!.today(), tab: (id) => showTab(id) });
 /** Troca de seção; o endereço (#aberturas) permite voltar direto nela. */
-const TABS: Record<string, string> = { board: '#tabuleiro', openings: '#aberturas', games: '#partidas' };
+const TABS: Record<string, string> = { board: '#tabuleiro', openings: '#aberturas', tactics: '#taticas', games: '#partidas' };
 function showTab(id: string) {
-  if (id !== 'openings') openings!.close();
-  if (id !== 'games') games!.close();
-  if (id !== 'board') { studio?.close(); $('#toast').hidden = true; (id === 'games' ? games! : openings!).open(); }
+  const all: Record<string, { open(): void; close(): void }> = { openings: openings!, tactics: tactics!, games: games! };
+  for (const k in all) if (k !== id) all[k].close();
+  if (all[id]) { studio?.close(); $('#toast').hidden = true; all[id].open(); }
   for (const b of document.querySelectorAll<HTMLElement>('#tabs button')) b.setAttribute('aria-pressed', String(b.dataset.tab === id));
   try { history.replaceState(null, '', TABS[id]); } catch { /* endereço fixo */ }
 }
@@ -381,8 +386,8 @@ $('#tabs').addEventListener('click', (e) => { const id = (e.target as HTMLElemen
 
 applyPrefs();
 render(false);
-for (const id of ['openings', 'games']) if (location.hash === TABS[id]) showTab(id);
+for (const id of ['openings', 'tactics', 'games']) if (location.hash === TABS[id]) showTab(id);
 
 if (import.meta.env.PROD && import.meta.env.MODE !== 'single' && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(preload, 3000), () => {});
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(() => { preload(); void puzzles(); }, 3000), () => {});
 }
