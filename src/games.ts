@@ -21,7 +21,7 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
   let canStep = false, token = 0, type = '', at: 'home' | 'other' = 'home', note = '', busy = '';
   let engines: Engine[] = [], running = false, stop = false, probe: Engine | undefined;
   const actions = new Map<string, (arg: string) => void>();
-  const conf = () => host.store.get<{ user: string; want: number }>('partidas') ?? { user: '', want: 100 };
+  const conf = () => host.store.get<{ user: string; want: number; /** Última busca completa. */ last?: { user: string; want: number; at: number } }>('partidas') ?? { user: '', want: 100 };
 
   const load = () => (ready ??= (async () => { saved = await db.canSave(); games = (await db.allGames()).sort((a, b) => b.date - a.date); })());
   const btn = (a: string, label: string, cls = 'secondary', arg = '') => `<button class="${cls}" data-op="${a}" data-arg="${esc(arg)}">${label}</button>`;
@@ -54,14 +54,17 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
   async function pull() {
     const user = el.querySelector<HTMLInputElement>('#g-user')?.value.trim() || conf().user, want = +(el.querySelector<HTMLSelectElement>('#g-want')?.value ?? conf().want);
     if (!user || busy) { note = user ? note : 'Escreva seu usuário do chess.com.'; repaint(); return; }
-    host.store.set('partidas', { user, want });
+    const old = conf().last, since = old && old.user === user.toLowerCase() && old.want >= want ? old.at : 0, now = Date.now();
+    host.store.set('partidas', { ...conf(), user, want });
     busy = 'Buscando suas partidas…'; note = ''; repaint();
     try {
-      const list = await fetchGames(user, want, (n) => { busy = `Buscando suas partidas… ${n}`; repaint(); }), n = await add(list);
-      note = !list.length ? 'Nenhuma partida encontrada para esse usuário.' : n ? `${plural(n, 'partida nova', 'partidas novas')}.` : 'Nenhuma partida nova desde a última busca.';
+      const { list, whole } = await fetchGames(user, want, since, (n) => { busy = `Buscando suas partidas… ${n}`; repaint(); }), n = await add(list);
+      if (whole) host.store.set('partidas', { ...conf(), last: { user: user.toLowerCase(), want: Math.max(want, since ? old!.want : 0), at: now } });
+      note = !list.length && !since ? 'Nenhuma partida encontrada para esse usuário.' : n ? `${plural(n, 'partida nova', 'partidas novas')}.` : 'Nenhuma partida nova desde a última busca.';
+      if (!whole) note += ' O chess.com interrompeu a busca: tente de novo mais tarde para trazer o resto.';
     } catch (e) {
       note = (e as Error).message === '404' ? 'O chess.com não conhece esse usuário. Confira a escrita.'
-        : 'Não consegui acessar o chess.com daqui. Se você está no link do claude.ai, ele bloqueia outros sites: use o arquivo do ChesSken no PC ou importe um arquivo de partidas abaixo.';
+        : 'Não consegui acessar o chess.com daqui. Se você está no link do claude.ai, ele bloqueia outros sites: use o arquivo do ChesSken no PC ou importe um arquivo de partidas abaixo. Se já está no arquivo do PC, tente de novo em alguns minutos.';
     }
     busy = '';
     repaint();
@@ -160,7 +163,7 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
       game: (i) => { const g = games[+i], w = [...g.slips!].sort((a, b) => b.loss * b.kept - a.loss * a.kept)[0]; look(g, w?.ply ?? 0, home); },
       off: (i) => { const o = offs[+i]; look(o.games[0], o.ply, home, o.should); },
       export: () => void backup(),
-      wipe: () => { if (!wipe) { wipe = true; repaint(); return; } wipe = false; halt(); games = []; note = 'Base apagada.'; void db.clearGames(); repaint(); },
+      wipe: () => { if (!wipe) { wipe = true; repaint(); return; } wipe = false; halt(); games = []; note = 'Base apagada.'; host.store.set('partidas', { ...conf(), last: undefined }); void db.clearGames(); repaint(); },
     });
     at = 'home';
   }
@@ -206,8 +209,17 @@ export function createGames(el: HTMLElement, host: Host, notify: (text: string) 
   }
   async function backup() {
     const text = JSON.stringify({ chessken: 1, user: conf().user, partidas: games }), b = el.querySelector('[data-op=export]')!;
-    // No link do claude.ai a página não pode baixar arquivos: lá, copia o texto.
-    try { await navigator.clipboard.writeText(text); b.textContent = 'Copiado também'; } catch { /* segue com o arquivo */ }
+    // No link do claude.ai a página só guarda arquivos pelo próprio visualizador.
+    const viewer = (window as { claude?: { use(n: string): Promise<{ save(f: { filename: string; data: string }): Promise<unknown> } | null> } }).claude;
+    if (viewer?.use) {
+      b.textContent = 'Preparando…';
+      try {
+        const d = await viewer.use('downloads');
+        if (d) await d.save({ filename: 'chessken-partidas.json', data: text }); else { await navigator.clipboard.writeText(text); note = 'Cópia na área de transferência: cole em um arquivo .txt para guardar.'; }
+      } catch { note = 'A cópia não foi guardada.'; }
+      repaint();
+      return;
+    }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = 'chessken-partidas.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);

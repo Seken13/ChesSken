@@ -101,7 +101,8 @@ export function guessPlayer(text: string) {
 }
 
 /** Busca as partidas mais recentes direto do chess.com. */
-export async function fetchGames(user: string, want: number, onStep: (n: number) => void): Promise<Played[]> {
+/** Lê um mês por vez, com pausa, e pula os meses fechados antes de `since`: o chess.com recusa leitura pesada. */
+export async function fetchGames(user: string, want: number, since: number, onStep: (n: number) => void): Promise<{ list: Played[]; whole: boolean }> {
   const get = async (u: string) => {
     const r = await fetch(u);
     if (r.status === 404) throw new Error('404');
@@ -110,13 +111,21 @@ export async function fetchGames(user: string, want: number, onStep: (n: number)
   };
   const { archives } = JSON.parse(await get(`https://api.chess.com/pub/player/${encodeURIComponent(user.toLowerCase())}/games/archives`)) as { archives: string[] };
   const out: Played[] = [];
+  let whole = true, n = 0;
   for (const a of archives.reverse()) {
     if (out.length >= want) break;
     if (!a.startsWith('https://api.chess.com/')) continue;
-    out.push(...readGames(await get(a), user));
+    const [y, m] = a.split('/').slice(-2).map(Number);
+    if (Date.UTC(y, m, 2) < since) break;
+    if (n++) await new Promise((ok) => setTimeout(ok, 500));
+    try { out.push(...readGames(await get(a), user)); } catch (e) {
+      if (!out.length) throw e;
+      whole = false; // fica com o que já veio
+      break;
+    }
     onStep(Math.min(out.length, want));
   }
-  return out.sort((a, b) => b.date - a.date).slice(0, want);
+  return { list: out.sort((a, b) => b.date - a.date).slice(0, want), whole };
 }
 
 // ---------- análise ----------

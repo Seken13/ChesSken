@@ -13,7 +13,7 @@ const finished = (p) => p.waitForFunction(() => document.querySelector('.g-kind'
   const b = await chromium.launch();
   const pc = async () => {
     const c = await b.newContext({ viewport: { width: 1280, height: 800 } }), hits = await api(c), p = await c.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(6000);
-    await p.goto(URL_); await shot(p, 'inicio');
+    await c.addInitScript(() => { const now = Date.now, d = Date.UTC(2026, 11, 22) - now(); Date.now = () => now() + d; }); await p.goto(URL_); await shot(p, 'inicio');
     await p.fill('#g-user', 'ninguem'); await p.click('[data-op=pull]'); await p.waitForFunction(() => /não conhece/.test(document.querySelector('.g-say').textContent));
     const t0 = Date.now(); await p.fill('#g-user', 'JogadorTeste'); await p.click('[data-op=pull]'); await p.waitForSelector('[data-op=halt]'); await shot(p, 'analisando'); await finished(p); console.log(`   8 partidas analisadas em ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     const db = () => p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('chessken'); r.onsuccess = () => { r.result.transaction('partidas').objectStore('partidas').getAll().onsuccess = (e) => ok(e.target.result); }; }));
@@ -34,6 +34,7 @@ const finished = (p) => p.waitForFunction(() => document.querySelector('.g-kind'
     await p.click('#games [data-op=exit]');
     // Tudo continua lá ao reabrir, sem analisar de novo; a busca repetida não duplica.
     await p.reload(); await p.waitForSelector('.g-kind'); assert.equal(await p.locator('[data-op=halt]').count(), 0); await p.click('[data-op=pull]'); await p.waitForFunction(() => /Nenhuma partida nova/.test(document.querySelector('.g-say').textContent)); assert.equal((await db()).length, 8);
+    assert.equal(hits.filter((u) => u.endsWith('/2026/11')).length, 1, 'mês fechado foi lido de novo');
     assert(hits.every((u) => u.startsWith('https://api.chess.com/pub/player/')));
     // Cópia de segurança
     await p.locator('#g-data summary').click(); const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-op=export]')]), f = path.join(os.tmpdir(), `chessken-${process.pid}.json`); await dl.saveAs(f);
@@ -45,7 +46,7 @@ const finished = (p) => p.waitForFunction(() => document.querySelector('.g-kind'
     const c = await b.newContext({ ...devices['iPhone 15'] }), p = await c.newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(6000);
     await c.route('https://api.chess.com/**', (r) => r.abort()); await p.goto(URL_); await shot(p, 'fone-inicio');
     await p.fill('#g-user', 'JogadorTeste'); await p.locator('[data-op=pull]').tap(); await p.waitForFunction(() => /importe um arquivo/.test(document.querySelector('.g-say').textContent)); // bloqueado: explica a saída
-    await p.locator('#g-files summary').tap(); assert.equal(await p.locator('.g-links a').count(), 3); await p.setInputFiles('#g-file', PGN); await finished(p); await shot(p, 'fone-relatorio');
+    await p.locator('#g-files summary').tap(); assert.equal(await p.locator('.g-links a').count(), 3); await p.setInputFiles('#g-file', { name: 'partidas.pgn', mimeType: 'text/plain', buffer: Buffer.from(games.slice(0, 3).map((g) => g.pgn).join('\n')) }); await finished(p); await shot(p, 'fone-relatorio');
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 393); await p.locator('[data-op=kind]').first().tap(); await p.locator('[data-op=hit]').first().tap(); await p.waitForTimeout(300); await shot(p, 'fone-rever');
     const bd = await p.locator('#board').boundingBox(), o = await p.locator('#games').boundingBox(); assert(o.y >= bd.y + bd.height); assert(bd.width >= 280, 'tabuleiro ' + bd.width); assert.deepEqual(errors, []); console.log('ok partidas no celular');
   };
