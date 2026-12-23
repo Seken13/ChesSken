@@ -24,7 +24,13 @@ const { chromium, devices } = require('playwright'), path = require('path'), ass
     for (let k = 0; k < 60 && !(await op('next').count()); k++) { if (await op('pick').count()) stops++; await hit(op('fwd')); await p.waitForTimeout(430); } assert(stops >= 2); assert.match(await say(), /Linha completa/);
     // Desligar no meio de uma escolha segue a linha normal; a escolha fica guardada.
     await hit(op('redo')); await n(0); await p.waitForTimeout(250); for (let k = 0; k < 6 && !(await op('pick').count()); k++) { await hit(op('fwd')); await p.waitForTimeout(500); } await hit(op('trap')); await n(0); assert.equal(await p.evaluate(() => localStorage['chessken.erros']), 'false');
-    await hit(op('skip')); await p.waitForTimeout(300); assert.equal(await op('trap').count(), 0); assert.deepEqual(errors, []); console.log('ok erros comuns', tag, 'primeira parada no lance', at, 'opções', picks);
+    await hit(op('skip')); await p.waitForTimeout(300); assert.equal(await op('trap').count(), 0); 
+    if (!touch) { // teclas: D mostra a dica (casa, depois a seta); E liga e desliga os erros
+      const marks = () => p.locator('.mark').count(); assert.equal(await marks(), 0); await p.keyboard.press('d'); assert((await marks()) > 0); assert.match(await op('hint').textContent(), /Mostrar/); await p.keyboard.press('D'); assert.equal(await p.locator('.marks path').count(), 1); await p.keyboard.press('e'); assert.equal(await p.evaluate(() => localStorage['chessken.erros']), 'false'); await shot('dica');
+      await hit(op('quit')); await hit(op('learn')); await p.waitForTimeout(300); for (const v of ['true', 'false']) { await p.keyboard.press('e'); assert.equal(await op('trap').getAttribute('aria-pressed'), v); } await shot('tecla');
+      await hit(op('quit')); await hit(p.locator('[data-tab=tactics]')); await p.waitForSelector('text=Começar as táticas'); await p.click('#tactics [data-op=go]'); await p.waitForTimeout(900); await p.keyboard.press('d'); await p.waitForSelector('text=O lance é'); await shot('tatica');
+    }
+    assert.deepEqual(errors, []); console.log('ok erros comuns', tag, 'primeira parada no lance', at, 'opções', picks);
   };
   await Promise.all([go({ viewport: { width: 1280, height: 800 } }, 'pc', false), go({ ...devices['iPhone 15'] }, 'fone', true)]); await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });

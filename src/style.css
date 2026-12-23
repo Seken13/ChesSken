@@ -364,3 +364,33 @@ details p { margin: 4px 0 0; }
   .op-line:has(.op-trap) { position: relative; min-height: 0; } .op-trap { position: absolute; right: 0; bottom: calc(100% + 5px); }
   .op-head:has(+ .op-line .op-trap) > small { display: none; } .op-head:has(+ .op-line .op-trap) h2 { padding-right: 150px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+/* A tecla de atalho aparece no próprio botão, só no PC. */
+@media (min-width: 880px) and (hover: hover) {
+  .op-trap::after, #panel [data-op=hint]::after, #openings [data-op=more]::after { content: 'E'; display: inline-block; margin-left: 8px; padding: 3px 6px; border-radius: 5px; font-size: 12px; font-weight: 700; line-height: 1; background: rgb(0 0 0 / .28); color: inherit; vertical-align: 1px; } #panel [data-op=hint]::after { content: 'D'; } #openings [data-op=more]::after { content: 'M'; }
+  .op-trap[aria-pressed=true]::after { background: rgb(0 0 0 / .16); }
+}
+
+/* ---------- barra de avaliação ---------- */
+#evalbar { position: absolute; left: -24px; top: 0; width: 18px; height: 100%; border-radius: 4px; overflow: hidden; background: #0f0e0d; box-shadow: 0 0 0 1px #57534e; pointer-events: none; }
+#evalbar[hidden] { display: none; }
+#evalbar i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--w, 50%); background: #f1efec; transition: height .35s ease-out, width .35s ease-out; } #evalbar.flip i { bottom: auto; top: 0; }
+#evalbar b { position: absolute; left: 0; right: 0; text-align: center; font-size: 10px; line-height: 18px; font-weight: 750; letter-spacing: -.04em; color: #f1efec; }
+#evalbar.up b { color: #1b1917; } #evalbar.up:not(.flip) b, #evalbar.flip:not(.up) b { bottom: 0; } #evalbar.up.flip b, #evalbar:not(.up):not(.flip) b { top: 0; }
+.still #evalbar i { transition: none; }
+.op-ev { display: block; margin-top: 6px; font-weight: 650; color: #ffd08a; } .op-ev:empty { display: none; }
+.op-bars { opacity: .6; } .op-bars[aria-pressed=true] { opacity: 1; background: var(--raise2); }
+@media (min-width: 880px) {
+  .has-eval #table { --b: round(down, min(100cqw - 56px, 100cqh - 104px), 8px); }
+  .has-eval.wide #table, .has-eval.focus #table { --b: round(down, min(100cqh, 100cqw - 212px), 8px); }
+}
+/* No celular a barra é deitada, logo abaixo do tabuleiro: o tabuleiro não encolhe. */
+@media (max-width: 879px) {
+  .op-bars { display: none; }
+  #evalbar { left: 0; top: 100%; width: 100%; height: 15px; border-radius: 0; box-shadow: none; z-index: 2; } #evalbar i, #evalbar.flip i { top: 0; bottom: 0; right: auto; height: auto; width: var(--w, 50%); }
+  #evalbar b { line-height: 15px; font-size: 11px; bottom: 0 !important; top: 0; padding: 0 8px; text-align: right; } #evalbar.up b { text-align: left; }
+  .has-eval #openings { padding-top: 16px; }
+}
+/* No celular "Jogar mais" fica ao lado do texto, sem roubar altura. */
+@media (max-width: 879px) and (min-height: 521px) {
+  #openings:has([data-op=more]) { position: relative; } #openings .op-alt:has([data-op=more]) { position: absolute; right: 14px; bottom: 68px; margin: 0; } #openings .op-say:has(+ .op-alt [data-op=more]) { padding-right: 118px; }
+}

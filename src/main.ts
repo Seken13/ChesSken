@@ -7,6 +7,7 @@ import { applyPieceSet, pieceUrl, PIECE_SETS, type Code, type Color } from './pi
 import * as audio from './sound';
 import { nameOf } from './book';
 import { preload } from './engine';
+import { createEvalBar } from './evalbar';
 import { createGames } from './games';
 import { createTactics } from './tactics';
 import { puzzles } from './puzzles';
@@ -23,10 +24,11 @@ const THEMES = [
   { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
   { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
 ];
-const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false, wide: false, notation: 'simbolos' };
+const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false, wide: false, evalbar: true, notation: 'simbolos' };
 const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
+  ['evalbar', 'Barra de avaliação nas aberturas'],
 ];
 
 const store = {
@@ -71,6 +73,9 @@ const board = new Board($('#board'), {
   illegal: () => audio.play('illegal'),
 });
 if (saved?.flipped) board.flip('b');
+const evalbar = createEvalBar($('#board'));
+/** A barra vale nas aberturas, com o tabuleiro em uso. */
+const syncBar = () => evalbar.show(prefs.evalbar && openings?.active && !document.documentElement.classList.contains('op-list') ? game.fen : undefined, board.orientation === 'b');
 
 function toDest(m: Move): Dest {
   const castleRook = m.isKingsideCastle() ? `h${m.from[1]}` : m.isQueensideCastle() ? `a${m.from[1]}` : undefined;
@@ -126,6 +131,8 @@ const START: Record<string, number> = { q: 1, r: 2, b: 2, n: 2, p: 8 };
 function render(animate: boolean, hint?: [Square, Square]) {
   const pos = parseFen(game.fen), last = game.last;
   board.set(pos, { animate, hint, lastMove: last && [last.from, last.to], check: game.check });
+
+  syncBar();
 
   const count: Record<string, number> = {};
   for (const c of pos.values()) count[c] = (count[c] ?? 0) + 1;
@@ -218,6 +225,7 @@ function applyPrefs() {
   Object.assign(audio.sound, { on: prefs.sound, style: prefs.soundStyle, beep: prefs.checkBeep });
   board.showDests = prefs.dests;
   board.repaint();
+  syncBar();
   if (shownNotation !== prefs.notation) { shownNotation = prefs.notation; drawn = []; renderMoves(); section()?.refresh(); }
   store.set('prefs', prefs);
 }
@@ -335,6 +343,9 @@ addEventListener('keydown', (e) => {
   audio.unlock();
   if ((e.target as HTMLElement).matches('textarea, select, input:not([type=radio], [type=checkbox])')) return;
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
+  // E liga os erros comuns do adversário; D pede a dica, M joga mais lances, B mostra a barra. Valem quando o botão está na tela.
+  const op = { e: 'trap', d: 'hint', m: 'more', b: 'bar' }[e.key.toLowerCase()];
+  if (op) { if (!e.repeat) document.querySelector<HTMLElement>(`#panel [data-op=${op}]`)?.click(); return; }
   const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', a: 'layout', t: 'focus' }[e.key.length > 1 ? e.key : e.key.toLowerCase()];
   if (e.key === 'Escape' && focused()) leaveFocus();
   if (!k) return;
@@ -356,6 +367,11 @@ const host: Host = {
   turn: () => game.turn,
   show: (moves, ply = moves.length, start = DEFAULT_POSITION) => { game.load({ start, sans: moves, ply }); render(true); },
   step: (by) => go(game.ply + by),
+  bar: {
+    get on() { return prefs.evalbar; },
+    toggle: () => { prefs.evalbar = !prefs.evalbar; document.querySelector<HTMLInputElement>('#settings [name=evalbar]')!.checked = prefs.evalbar; applyPrefs(); },
+    sync: syncBar, rate: evalbar.rate, think: evalbar.think,
+  },
   resolve: (san) => game.view.moves({ verbose: true }).find((x) => x.san === san),
   play(san) { const x = this.resolve(san); if (x) playMove(x.from, x.to, x.promotion); return x; },
   commit: (from, to, promotion) => playMove(from, to, promotion),
@@ -378,6 +394,7 @@ const TABS: Record<string, string> = { board: '#tabuleiro', openings: '#abertura
 function showTab(id: string) {
   const all: Record<string, { open(): void; close(): void }> = { openings: openings!, tactics: tactics!, games: games! };
   for (const k in all) if (k !== id) all[k].close();
+  if (id === 'board') syncBar();
   if (all[id]) { studio?.close(); $('#toast').hidden = true; all[id].open(); }
   for (const b of document.querySelectorAll<HTMLElement>('#tabs button')) b.setAttribute('aria-pressed', String(b.dataset.tab === id));
   try { history.replaceState(null, '', TABS[id]); } catch { /* endereço fixo */ }
