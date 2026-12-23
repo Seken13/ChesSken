@@ -102,7 +102,7 @@ function go(ply: number) {
   if (s && !s.canStep) return;
   const from = game.ply;
   game.go(ply);
-  if (game.ply === from) return;
+  if (game.ply === from) { if (ply > from) (s as { ahead?(): void } | undefined)?.ahead?.(); return; }
   const forward = game.ply === from + 1, back = game.ply === from - 1;
   const m = game.moves[forward ? from : from - 1];
   render(true, forward ? [m.from, m.to] : back ? [m.to, m.from] : undefined);

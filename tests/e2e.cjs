@@ -165,13 +165,25 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   await op('next').click(); await s.waitForTimeout(500); assert.equal(await s.locator('.marks path').count(), 0);
   await playLine(L1, 'w'); assert.match(await s.textContent('.op-say'), /Linha perfeita/); await s.shot('ab-perfeita');
   await op('next').click(); assert.match(await s.textContent('.op-today'), /100%/); await s.shot('ab-resultado');
-  let k = 'w:' + L1.join(' '), d = await data(); const T = d.days[0]; assert.deepEqual(d.progress[k], { level: 1, due: T + 1, seen: 1, missed: 0 });
+  let k = 'w:' + L1.join(' '), d = await data(); const T = d.days[0]; assert.deepEqual(d.progress[k], { level: 1, due: T + 1, seen: 1, missed: 0, last: T });
   // No dia marcado a linha volta; errar zera o nível e repete no fim do treino.
   await s.evaluate(([k, T]) => { const d = JSON.parse(localStorage['chessken.aberturas']); d.progress[k] = { level: 3, due: T, seen: 4, missed: 0 }; localStorage['chessken.aberturas'] = JSON.stringify(d); }, [k, T]);
   await s.reload(); assert(await s.locator('.op-today').isVisible()); assert.match(await s.textContent('.op-today'), /1 linha para revisar/); await op('review').click();
-  await playLine(L1, 'w', 0, async () => { await s.dragOp('d2', 'd4', 'w'); assert.match(await s.textContent('.op-say'), /Não é esse/); await s.waitForTimeout(190); await s.dragOp('d2', 'd4', 'w'); assert.equal(await s.locator('.marks path').count(), 1); });
-  assert.deepEqual((await data()).progress[k], { level: 1, due: T + 1, seen: 5, missed: 1 }); await op('next').click();
+  await playLine(L1, 'w', 0, async () => { await s.dragOp('d2', 'd4', 'w'); assert.match(await s.textContent('.op-say'), /Não é esse/); await s.waitForTimeout(190); await s.dragOp('d2', 'd4', 'w'); assert.match(await s.textContent('.op-say'), /quantas vezes quiser/); assert.equal(await s.locator('.marks path').count(), 0); await op('hint').click(); await op('hint').click(); assert.equal(await s.locator('.marks path').count(), 1); });
+  assert.deepEqual((await data()).progress[k], { level: 1, due: T + 1, seen: 5, missed: 1, last: T }); await op('next').click();
   await playLine(L1, 'w'); assert.equal((await data()).progress[k].seen, 5); await op('next').click(); await op('home').click();
+  // Setas e tentativas sem limite: aprender avançando com a seta, voltar, jogar de novo dali, repetir a linha.
+  const at = async (n) => s.waitForFunction((n) => +(document.querySelector('#moves .on')?.dataset.ply ?? 0) === n, n), total = async (n) => s.waitForFunction((n) => document.querySelectorAll('#moves [data-ply]').length === n, n), key = (k) => s.keyboard.press(k);
+  await op('learn').click(); await s.waitForTimeout(300); await key('ArrowRight'); await total(2); await s.waitForTimeout(150); await key('ArrowRight'); await total(4); await s.waitForTimeout(150);
+  await key('ArrowLeft'); await at(3); assert.equal(await s.locator('.marks path').count(), 0); await key('ArrowLeft'); await at(2); assert.match(await s.textContent('.op-say'), /jogue daqui de novo/); await s.shot('ab-voltar'); await op('fwd').click(); await op('fwd').click(); await at(4); assert.equal(await s.locator('.marks path').count(), 1);
+  await key('ArrowLeft'); await key('ArrowLeft'); await at(2); await s.waitForTimeout(200); await s.dragOp('g1', 'f3', 'w'); await total(4); // retoma dali
+  const fim = async () => { for (let n = 0; n < 40 && !(await op('next').count()); n++) { await key('ArrowRight'); await s.waitForTimeout(430); } }; await fim(); await op('redo').click(); await total(0); await s.waitForTimeout(200); await fim(); await s.shot('ab-repetir'); const before = await s.textContent('.op-head small'); await op('next').click(); await s.waitForTimeout(200); assert.match(await s.textContent('.op-head small'), /2 de 2/, before);
+  await key('ArrowRight'); await s.waitForTimeout(100); await total(0); await op('hint').click(); await op('redo').click(); await total(0); await op('quit').click(); // de memória a seta não entrega o lance
+  // Três jeitos de treinar o repertório.
+  const L2 = await s.evaluate(() => { const d = JSON.parse(localStorage['chessken.aberturas']), t = Object.values(d.progress)[0].last; const k = [...document.querySelectorAll('[data-op=line]')].length; return { t, k }; }); assert(L2.t > 0 && L2.k > 50);
+  await op('common').click(); await s.waitForTimeout(200); const n10 = await s.textContent('.op-head small'); assert.match(n10, /1 de (3|4)/); await op('quit').click(); assert.equal(await op('all').count(), 0); // só uma aprendida
+  await s.locator('.op-sec summary', { hasText: 'Francesa' }).click(); await s.locator('.op-sec[open] [data-op=common]').click(); await s.waitForTimeout(200); await key('ArrowRight'); await total(2); assert.equal((await fenOf())[1], 'e6'); await op('quit').click();
+  await op('home').click();
   // Pretas: tabuleiro virado e as brancas começam sozinhas.
   await s.click('[data-op=preview][data-arg=carokann]'); await op('add').click(); await op('learn').click(); await s.waitForTimeout(700); assert.deepEqual(await fenOf(), ['e4']);
   await s.dragOp('c7', 'c6', 'b'); await s.waitForFunction(() => document.querySelectorAll('#moves [data-ply]').length === 3); await s.shot('ab-pretas'); await op('quit').click();
@@ -183,7 +195,10 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   const T1 = 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Bg5 Nxe4 Be3 e5'.split(' ');
   await s.locator('.op-row', { hasText: 'Esquecer o peão' }).click(); await op('train').click(); await playLine(T1.slice(0, 8), 'b'); await s.waitForFunction(() => /Ele jogou/.test(document.querySelector('.op-say').textContent)); assert.match(await s.textContent('.op-say'), /Erro.*Ele jogou.*jogue/s); await s.waitForTimeout(400); await s.shot('ab-errou');
   await s.dragOp('f6', 'e4', 'b'); await s.waitForFunction(() => document.querySelectorAll('#moves [data-ply]').length === 11); await s.waitForTimeout(250); await s.dragOp('e7', 'e5', 'b'); await op('next').click();
-  assert.match(await s.textContent('.op-head'), /Siciliana Clássica/); await playLine(T1.slice(0, 10), 'b'); assert.match(await s.textContent('.op-say'), /Erro aproveitado/); await playLine(T1, 'b', 11); assert.match(await s.textContent('.op-head'), /Esquecer/); await op('next').click(); await op('home').click();
+  assert.match(await s.textContent('.op-head'), /Siciliana Clássica/); await playLine(T1.slice(0, 10), 'b'); assert.match(await s.textContent('.op-say'), /Erro aproveitado/); await playLine(T1, 'b', 11); assert.match(await s.textContent('.op-head'), /Esquecer/); await op('next').click(); await op('home').click(); await op('home').click();
+  // Misturado: só as aprendidas, desde o primeiro lance.
+  await s.evaluate(([a, b, T]) => { const d = JSON.parse(localStorage['chessken.aberturas']); for (const m of [a, b]) d.progress['w:' + m] = { level: 3, due: T + 9, seen: 4, missed: 0, last: T - 5 }; localStorage['chessken.aberturas'] = JSON.stringify(d); }, [L1.join(' '), 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3 h6 Nbd2', T]); await s.reload();
+  await s.click('[data-op=rep][data-arg=e4]'); await s.shot('ab-modos'); await op('all').click(); await s.waitForTimeout(300); assert.match(await s.textContent('.op-head small'), /1 de 2/); assert.equal((await fenOf()).length, 0); await op('quit').click(); await op('home').click();
   await s.click('[data-op=rep][data-arg=e4]'); await s.click('[data-op=only][data-arg=""]'); await s.locator('.op-sec summary').first().click(); await s.locator('.op-row', { hasText: 'Giuoco' }).click(); for (let i = 0; i < 5; i++) await s.keyboard.press('ArrowRight');
   assert((await s.locator('.op-alt button').count()) >= 5); await s.shot('ab-alternativas'); await s.locator('.op-alt .bad').first().click(); assert.match(await s.textContent('.op-say'), /Erro/); assert.equal((await s.locator('#moves .on, #moves [aria-current]').count()) > 0, true); await op('rep').click(); await op('home').click();
   // Biblioteca e linha própria, com aviso de conflito.

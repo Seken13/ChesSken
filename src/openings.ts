@@ -32,9 +32,11 @@ export interface Host {
 }
 
 interface Rep { id: string; name: string; color: Color; about?: string; lines: Line[]; own?: boolean }
-interface Progress { level: number; due: number; seen: number; missed: number }
+interface Progress { level: number; due: number; seen: number; missed: number; /** Último dia treinado. */ last?: number }
 interface Data { active: string[]; own: Rep[]; progress: Record<string, Progress>; days: number[] }
-interface Item { rep: Rep; line: Line; mode: 'learn' | 'quiz'; repeat?: boolean; whole?: boolean }
+interface Item { rep: Rep; line: Line; mode: 'learn' | 'quiz'; repeat?: boolean; whole?: boolean;
+  /** Já valeu nota; já tem o teste na fila; erros e lances contados antes de recomeçar. */
+  graded?: boolean; linked?: boolean; errs?: number; counted?: Set<number> }
 
 /** Dias até a próxima revisão, por nível. */
 const GAPS = [0, 1, 3, 7, 14, 30, 60, 120];
@@ -52,6 +54,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
   let onMove: ((from: Square, to: Square, promotion?: Kind) => void) | undefined;
   let only: '' | 'main' | 'err' = '';
   const opened = new Set<string>();
+  let onStep: (() => void) | undefined, onAhead: (() => void) | undefined;
   let canStep = false, token = 0, query = '', primary: (() => void) | undefined;
   const actions = new Map<string, (arg: string) => void>();
 
@@ -66,6 +69,13 @@ export function createOpenings(el: HTMLElement, host: Host) {
   const newItems = (list = reps()): Item[] => list.flatMap((rep) => rep.lines.filter((l) => !prog(rep, l)).map((line) => ({ rep, line, mode: 'learn' as const }))).sort((a, b) => rank(b) - rank(a));
   /** As próprias linhas primeiro; depois, o que mais aparece nas partidas. */
   const rank = (i: Item) => (i.rep.own ? 1000 : reach(i.line));
+  /** O mais comum primeiro; o que já foi treinado há pouco cede a vez. No máximo três linhas novas por treino. */
+  function common10(rep: Rep, lines: Line[]): Item[] {
+    const score = (l: Line) => { const p = prog(rep, l), days = !p ? 4 : p.last === undefined ? 3 : Math.min(7, today() - p.last); return ((rep.own ? 1 : reach(l)) + 0.02) * (days || 0.001) * (p?.level === 1 ? 1.5 : 1); };
+    let fresh = 0;
+    return [...lines].sort((a, b) => score(b) - score(a)).filter((l) => prog(rep, l) || fresh++ < 3).slice(0, 10).map((line) => ({ rep, line, mode: prog(rep, line) ? 'quiz' as const : 'learn' as const }));
+  }
+  function shuffled<T>(a: T[]): T[] { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
   const isErr = (l: Line) => l.err !== undefined;
   const tag = (l: Line) => (isErr(l) ? `<i class="op-err">${l.mild ? 'Imprecisão' : 'Erro'}</i>` : '');
   /** "26 em cada 100 jogam isso" no lance do adversário. */
@@ -75,6 +85,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
   /** Lances numerados, na notação escolhida nos ajustes. */
   const sans = (moves: string[], from = 0) => moves.map((m, i) => (i < from ? '' : `<span class="mv">${i % 2 ? (i === from && from ? `${(i + 1) / 2}…` : '') : `${i / 2 + 1}.`}${host.text(m, i % 2 ? 'b' : 'w')}</span> `)).join('');
   const btn = (action: string, label: string, cls = 'secondary', arg = '') => `<button class="${cls}" data-op="${action}" data-arg="${esc(arg)}">${label}</button>`;
+  const icon = (action: string, label: string, d: string) => `<button class="icon" data-op="${action}" aria-label="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
   const back = (action: string, title: string) => `<div class="op-head"><button class="icon" data-op="${action}" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>${title}</h2></div>`;
   const words = (s: string) => host.prose(esc(s));
   const dot = (c: Color) => `<i class="side ${c}" title="${c === 'w' ? 'Brancas' : 'Pretas'}"></i>`;
@@ -82,7 +93,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
   /** Troca de tela: `list` ocupa tudo no celular; `board` mostra o tabuleiro com o painel embaixo. */
   function screen(kind: 'list' | 'board', view: () => string, acts: Record<string, (arg: string) => void>, steps = false) {
     token++;
-    onMove = primary = undefined;
+    onMove = primary = onStep = onAhead = undefined;
     canStep = steps;
     root.classList.toggle('op-list', kind === 'list');
     root.classList.toggle('op-steps', steps);
@@ -163,14 +174,16 @@ export function createOpenings(el: HTMLElement, host: Host) {
         const p = prog(rep, l), wait = p ? p.due - today() : 0, k = l.key ?? 0, f = l.key === undefined ? '' : often(l, k);
         return `<button class="op-row" data-op="line" data-arg="${rep.lines.indexOf(l)}"><span><b>${tag(l)}${words(l.name)}</b><small>${sans(l.moves.slice(0, k ? k + 1 : 12), k > 5 ? k - 3 : 0)}${f ? `<br>${f}` : ''}</small></span><span class="op-lv" aria-label="Nível ${p?.level ?? 0} de 7">${p ? (wait > 0 ? `${wait} d` : 'hoje') : 'nova'}<u style="--l:${(p?.level ?? 0) / 7}"></u></span></button>`;
       };
+      const way = (a: string, name: string, note: string, n = 0) => `<button class="op-row" data-op="${a}"><span><b>${name}</b><small>${note}</small></span>${n ? `<em>${n}</em>` : ''}</button>`;
       const groups = [...new Set(rep.lines.map((l) => l.section ?? ''))];
       return `${back('home', `${dot(rep.color)}${esc(rep.name)}`)}
         ${rep.about ? `<p class="op-note">${words(rep.about)}</p>` : ''}
-        ${added() ? `${due ? btn('review', `Revisar ${plural(due, 'linha', 'linhas')}`, 'primary') : ''}${fresh ? btn('learn', 'Aprender próxima linha', due ? 'secondary' : 'primary') : ''}${fresh < shown.length ? btn('all', 'Treinar todas as aprendidas') : ''}` : btn('add', 'Adicionar ao meu repertório', 'primary')}
+        ${added() ? `<section class="op-today op-ways">${btn('common', shown.some(reach) ? 'Treinar o que mais acontece' : 'Treinar as linhas', 'primary')}<p>${shown.some(reach) ? 'As variantes mais jogadas no seu nível vêm primeiro.' : 'As menos treinadas vêm primeiro.'} As novas começam com setas.</p>
+          ${due ? way('review', 'Revisar', `${plural(due, 'linha', 'linhas')} no dia de voltar`, due) : ''}${shown.length - fresh > 1 ? way('all', 'Tudo misturado', `${shown.length - fresh} linhas aprendidas, em ordem sorteada`) : ''}${fresh ? way('learn', 'Aprender uma linha nova', `Faltam ${fresh}`) : ''}</section>` : btn('add', 'Adicionar ao meu repertório', 'primary')}
         ${errs ? `<div class="op-filter" role="group" aria-label="Mostrar">${[['', 'Tudo'], ['main', 'Linhas'], ['err', 'Erros']].map(([k, n]) => `<button data-op="only" data-arg="${k}" aria-pressed="${only === k}">${n}</button>`).join('')}</div>` : `<h3>${plural(rep.lines.length, 'linha', 'linhas')}</h3>`}
         ${groups.map((g) => {
           const ls = shown.filter((l) => (l.section ?? '') === g);
-          return !ls.length ? '' : !g ? ls.map(row).join('') : `<details class="op-sec" data-sec="${esc(rep.id + g)}"${opened.has(rep.id + g) ? ' open' : ''}><summary><b>${words(g)}</b><small>${ls.filter((l) => prog(rep, l)).length} de ${ls.length}</small></summary>${ls.map(row).join('')}</details>`;
+          return !ls.length ? '' : !g ? ls.map(row).join('') : `<details class="op-sec" data-sec="${esc(rep.id + g)}"${opened.has(rep.id + g) ? ' open' : ''}><summary><b>${words(g)}</b><small>${ls.filter((l) => prog(rep, l)).length} de ${ls.length}</small></summary>${added() ? btn('common', 'Treinar esta variante', 'secondary', g) : ''}${ls.map(row).join('')}</details>`;
         }).join('')}
         ${errs ? '<p class="op-note op-src">Frequências de 50 mil partidas do Lichess entre jogadores abaixo de 1600 lá, próximo do seu nível.</p>' : ''}
         ${added() ? btn('remove', sure ? 'Confirmar: remover do repertório' : 'Remover do meu repertório', 'op-quiet') : ''}`;
@@ -180,7 +193,9 @@ export function createOpenings(el: HTMLElement, host: Host) {
       only: (k) => { only = k as typeof only; draw(); },
       review: () => session(dueItems([{ ...rep, lines: pick() }])),
       learn: () => session(newItems([{ ...rep, lines: pick() }]).slice(0, 1)),
-      all: () => session(pick().filter((l) => prog(rep, l)).map((line) => ({ rep, line, mode: 'quiz' as const }))),
+      common: (g) => { const go = () => common10(rep, pick().filter((l) => !g || l.section === g)); session(go(), go); },
+      // Sorteadas e desde o primeiro lance: como na partida, não se sabe qual variante vem.
+      all: () => session(shuffled(pick().filter((l) => prog(rep, l))).map((line) => ({ rep, line, mode: 'quiz' as const, whole: true })), 'keep'),
       line: (i) => view(rep, rep.lines[+i], added()),
       remove: () => {
         if (!sure) { sure = true; draw(); return; }
@@ -220,12 +235,13 @@ export function createOpenings(el: HTMLElement, host: Host) {
       const his = p > 0 && (p % 2 === 1) !== (rep.color === 'w'), alt = others(p);
       return `${back('rep', words(line.name))}<p class="op-say">${p ? `<b>${line.err === p - 1 ? tag(line) : ''}${sans(line.moves.slice(0, p), p - 1)}</b>${words(line.notes?.[p - 1] ?? '')} ${his ? often(line, p - 1) : ''}` : 'Use as setas para ver os lances.'}</p>
         ${alt.length ? `<div class="op-alt"><small>${line.moves[p] ? 'E se ele jogar outra coisa?' : 'Ele pode responder:'}</small>${alt.map(([m, l]) => `<button data-op="alt" data-arg="${rep.lines.indexOf(l)}" class="${l.err === p ? 'bad' : ''}" ${l.err === p ? 'title="É um erro: veja como aproveitar"' : ''}>${sans([...line.moves.slice(0, p), m], p)}${l.err === p ? '?' : ''}</button>`).join('')}</div>` : ''}
-        <div class="op-two">${added ? btn('train', prog(rep, line) ? 'Treinar esta linha' : 'Aprender esta linha', 'primary') : btn('add', 'Adicionar ao repertório', 'primary')}${rep.own ? btn('drop', 'Excluir linha') : ''}</div>`;
+        <div class="op-two">${added ? (prog(rep, line) ? btn('train', 'Tentar de cabeça', 'primary') + btn('study', 'Com setas') : btn('train', 'Aprender esta linha', 'primary')) : btn('add', 'Adicionar ao repertório', 'primary')}${rep.own ? btn('drop', 'Excluir linha') : ''}</div>`;
     }, {
       rep: () => detail(rep.id),
       alt: (i) => view(rep, rep.lines[+i], added, host.ply() + 1),
       add: () => { data.active.push(rep.id); save(); view(rep, line, true); },
       train: () => session([{ rep, line, mode: prog(rep, line) ? 'quiz' : 'learn' }]),
+      study: () => session([{ rep, line, mode: 'learn' }]),
       drop: () => {
         rep.lines = rep.lines.filter((l) => l !== line);
         delete data.progress[idOf(rep, line)];
@@ -283,17 +299,21 @@ export function createOpenings(el: HTMLElement, host: Host) {
   }
 
   // ---------- treino ----------
-  function session(queue: Item[]) {
+  /** `order`: 'near' junta linhas parecidas; 'keep' respeita a ordem; uma função respeita a ordem e traz o próximo lote. */
+  function session(queue: Item[], order: 'near' | 'keep' | (() => Item[]) = 'near') {
     if (!queue.length) { home(); return; }
     // Linhas parecidas em sequência: assim só se repete o trecho que muda.
-    const items = [...queue].sort((a, b) => a.rep.id.localeCompare(b.rep.id) || a.line.moves.join(' ').localeCompare(b.line.moves.join(' ')));
+    const items = order !== 'near' ? [...queue] : [...queue].sort((a, b) => a.rep.id.localeCompare(b.rep.id) || a.line.moves.join(' ').localeCompare(b.line.moves.join(' ')));
     const times: { ms: number; label: string }[] = [];
     let at = 0, right = 0, lines = 0;
     const from = items[0].rep.id;
 
     function run() {
       const it = items[at], { rep, line } = it, moves = line.moves, mine = (i: number) => (i % 2 ? 'b' : 'w') === rep.color;
-      let misses = 0, errors = 0, helped = false, since = 0, awaiting = false, say = '', done = false;
+      const counted = it.counted ??= new Set<number>(), tip = () => host.moves().length;
+      let marks: Mark[] = [], peek = false;
+      const mark = (m: Mark[]) => { marks = m; host.mark(m); };
+      let misses = 0, errors = it.errs ?? 0, helped = false, since = 0, awaiting = false, say = '', done = false;
       let prefix = 0;
       const prev = items[at - 1];
       if (it.mode === 'quiz' && !it.whole && prev?.rep === rep && prev.line !== line) while (moves[prefix] && moves[prefix] === prev.line.moves[prefix]) prefix++;
@@ -307,16 +327,20 @@ export function createOpenings(el: HTMLElement, host: Host) {
         const name = it.mode === 'quiz' && !done && rep.lines.some(isErr) ? rep.name : line.name;
         return `<div class="op-head"><button class="icon" data-op="quit" aria-label="Sair do treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>${words(name)}</h2><small>${at + 1} de ${items.length}</small></div>
           <div class="op-bar"><i style="width:${(ply / moves.length) * 100}%"></i></div>
-          <p class="op-say" role="status">${say || `<b>${title}</b>${esc(rep.name)}`}</p>
-          <div class="op-two">${done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Já conheço, testar') : btn('hint', helped ? 'Mostrar o lance' : 'Dica')}</div>`;
+          <p class="op-say" role="status">${peek && ply < tip() ? `<b>${ply ? sans(moves.slice(0, ply), ply - 1) : 'Início da linha'}</b>${ply ? words(line.notes?.[ply - 1] ?? '') : ''} ${mine(ply) ? 'Se quiser, jogue daqui de novo.' : ''}` : say || `<b>${title}</b>${esc(rep.name)}`}</p>
+          <div class="op-two">${icon('prev', 'Lance anterior', 'M15 5l-7 7 7 7')}${icon('fwd', 'Próximo lance', 'M9 5l7 7-7 7')}${btn('redo', done ? 'Repetir' : 'Recomeçar')}${done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Testar') : btn('hint', helped ? 'Mostrar' : 'Dica')}</div>`;
       }, {
         quit: () => (lines ? summary() : reps().some((r) => r.id === from) ? detail(from) : home()),
-        skip: () => { items[at] = { ...it, mode: 'quiz', whole: true }; run(); },
+        prev: () => host.step(-1), fwd: () => host.step(1),
+        // Quantas vezes quiser: a nota da linha é só a da primeira vez.
+        redo: () => { items[at] = { ...it, whole: true, errs: it.graded ? 0 : errors }; run(); },
+        skip: () => { if (it.linked) { next(); return; } items[at] = { ...it, mode: 'quiz', whole: true, counted: undefined }; run(); },
         hint: () => {
+          if (awaiting && host.ply() < tip()) host.step(tip() - host.ply());
           const m = host.resolve(moves[host.ply()]);
           if (!awaiting || !m) return;
-          if (!errors) errors = 1;
-          host.mark(helped ? [{ from: m.from, to: m.to, color: AMBER }] : [{ from: m.from, to: m.from, color: AMBER }]);
+          if (!errors && !it.graded) errors = 1;
+          mark(helped ? [{ from: m.from, to: m.to, color: AMBER }] : [{ from: m.from, to: m.from, color: AMBER }]);
           helped = true;
           draw();
         },
@@ -324,6 +348,9 @@ export function createOpenings(el: HTMLElement, host: Host) {
       });
       const my = token;
       const later = (f: () => void, ms: number) => setTimeout(() => { if (my === token) f(); }, ms);
+      onStep = () => { peek = host.ply() < tip(); host.mark(peek ? [] : marks); };
+      // Avançar no fim, aprendendo, joga o lance da seta.
+      onAhead = () => { const m = awaiting && it.mode === 'learn' && host.resolve(moves[host.ply()]); if (m) good(m.from, m.to, m.promotion as Kind | undefined); };
 
       const step = () => {
         const i = host.ply();
@@ -332,7 +359,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
           later(() => { host.play(moves[i]); draw(); step(); }, i === prefix ? 500 : 380);
           return;
         }
-        awaiting = true;
+        awaiting = canStep = true;
         misses = 0;
         helped = false;
         since = performance.now();
@@ -341,42 +368,49 @@ export function createOpenings(el: HTMLElement, host: Host) {
       };
       const guide = () => {
         const i = host.ply(), m = host.resolve(moves[i]);
-        if (m) host.mark([{ from: m.from, to: m.to, color: GREEN }]);
+        if (m) mark([{ from: m.from, to: m.to, color: GREEN }]);
         const go = `ogue ${sans(moves.slice(0, i + 1), i)}`, note = words(line.notes?.[i] ?? '');
         say = line.err === i - 1 ? `<b>${tag(line)}Ele jogou ${sans(moves.slice(0, i), i - 1)}· j${go}</b>${words(line.notes?.[i - 1] ?? '')} ${note} ${often(line, i - 1)}` : `<b>J${go}</b>${note}`;
       };
       onMove = (from, to, promotion) => {
         const i = host.ply(), m = host.resolve(moves[i]);
-        if (!awaiting || !m) { host.reject(from); return; }
-        if (m.from === from && m.to === to && (m.promotion ?? undefined) === promotion) {
-          awaiting = false;
-          if (it.mode === 'quiz') { times.push({ ms: performance.now() - since, label: `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${host.text(moves[i], rep.color)}` }); if (!misses && !helped) right++; }
-          host.commit(from, to, promotion);
-          const note = line.notes?.[i];
-          say = it.mode === 'quiz' && line.err === i - 1 && !misses && !helped ? `<b>${line.mild ? 'Imprecisão aproveitada' : 'Erro aproveitado'}</b>${words(line.notes?.[i - 1] ?? '')} ${words(note ?? '')}`
-            : it.mode === 'quiz' && note ? `<b>${sans(moves.slice(0, i + 1), i)}</b>${words(note)}` : it.mode === 'learn' ? say : '<b>Certo</b>';
-          draw();
-          step();
-          return;
-        }
+        if (!(awaiting || done) || !m || !mine(i)) { host.reject(from); return; }
+        if (m.from === from && m.to === to && (m.promotion ?? undefined) === promotion) { good(from, to, promotion); return; }
+        peek = false;
         host.reject(from);
         const same = reps().some((r) => r.color === rep.color && r.lines.some((l) => { if (l.moves.slice(0, i).join() !== moves.slice(0, i).join() || !l.moves[i]) return false; const o = host.resolve(l.moves[i]); return o?.from === from && o.to === to; }));
         if (same) { say = '<b>Também é seu, mas não aqui</b>Esse lance é de outra linha do seu repertório.'; if (it.mode === 'learn') guide(); draw(); return; }
         host.wrong();
         if (it.mode === 'learn') { guide(); draw(); return; }
-        misses++; errors++;
-        if (misses >= 2) { host.mark([{ from: m.from, to: m.to, color: AMBER }]); say = `<b>O lance é ${sans(moves.slice(0, i + 1), i)}</b>${words(line.notes?.[i] ?? 'Jogue para continuar.')}`; } else say = '<b>Não é esse</b>Tente de novo.';
+        misses++; if (!it.graded) errors++;
+        say = `<b>Não é esse</b>${misses > 1 ? 'Tente quantas vezes quiser. Se travar, use a dica.' : 'Tente de novo.'}`;
         draw();
       };
+      /** Lance certo, no fim da linha ou voltando de um lance anterior. */
+      function good(from: Square, to: Square, promotion?: Kind) {
+        const i = host.ply();
+        awaiting = done = peek = canStep = false;
+        primary = undefined; marks = [];
+        if (it.mode === 'quiz' && !counted.has(i)) { counted.add(i); times.push({ ms: performance.now() - since, label: `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${host.text(moves[i], rep.color)}` }); if (!misses && !helped) right++; }
+        host.commit(from, to, promotion);
+        const note = line.notes?.[i];
+        say = it.mode === 'quiz' && line.err === i - 1 && !misses && !helped ? `<b>${line.mild ? 'Imprecisão aproveitada' : 'Erro aproveitado'}</b>${words(line.notes?.[i - 1] ?? '')} ${words(note ?? '')}`
+          : it.mode === 'quiz' && note ? `<b>${sans(moves.slice(0, i + 1), i)}</b>${words(note)}` : it.mode === 'learn' ? say : '<b>Certo</b>';
+        draw();
+        step();
+      }
 
       function finish() {
-        done = true;
+        done = canStep = true;
         if (it.mode === 'learn') {
-          items.splice(at + 1, 0, { ...it, mode: 'quiz', whole: true });
-          say = '<b>Agora de memória</b>A mesma linha, sem setas.';
-        } else {
+          if (!it.linked) items.splice(at + 1, 0, { rep, line, mode: 'quiz', whole: true });
+          it.linked = true;
+          say = '<b>Linha completa</b>Repita com as setas quantas vezes quiser. Continuar testa de memória.';
+        } else if (it.graded) say = '<b>Linha completa</b>Repita quantas vezes quiser.';
+        else {
+          it.graded = true;
           if (!it.repeat) grade();
-          if (errors) { items.push({ ...it, repeat: true, whole: true }); say = `<b>Linha completa</b>Você errou ou pediu dica, então ela volta no fim deste treino.`; } else say = `<b>Linha perfeita</b>${it.repeat ? 'Agora sim.' : `Volta em ${plural(data.progress[idOf(rep, line)].due - today(), 'dia', 'dias')}.`}`;
+          if (errors) { items.push({ rep, line, mode: 'quiz', repeat: true, whole: true }); say = `<b>Linha completa</b>Você errou ou pediu dica, então ela volta no fim deste treino.`; } else say = `<b>Linha perfeita</b>${it.repeat ? 'Agora sim.' : `Volta em ${plural(data.progress[idOf(rep, line)].due - today(), 'dia', 'dias')}.`}`;
         }
         primary = next;
         draw();
@@ -386,7 +420,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
         // Treinar antes da hora não adianta o calendário; errar sempre traz a linha de volta.
         const early = p.level > 0 && p.due > today();
         const level = errors ? 1 : early ? p.level : Math.min(GAPS.length - 1, p.level + 1);
-        data.progress[k] = { level, due: !errors && early ? p.due : today() + GAPS[level], seen: p.seen + 1, missed: p.missed + (errors ? 1 : 0) };
+        data.progress[k] = { level, due: !errors && early ? p.due : today() + GAPS[level], seen: p.seen + 1, missed: p.missed + (errors ? 1 : 0), last: today() };
         if (!data.days.includes(today())) data.days.push(today());
         lines++;
         save();
@@ -401,8 +435,8 @@ export function createOpenings(el: HTMLElement, host: Host) {
       const more = dueItems().length, fresh = newItems().length;
       screen('list', () => `<section class="op-today"><h2>Treino concluído</h2><p>${plural(lines, 'linha treinada', 'linhas treinadas')}. ${plural(streak(), 'dia seguido', 'dias seguidos')}.</p>
         <dl><div><dt>Lances de primeira</dt><dd>${times.length ? Math.round((right / times.length) * 100) : 100}%</dd></div><div><dt>Tempo médio</dt><dd>${(avg / 1000).toFixed(1).replace('.', ',')} s</dd></div>${slow ? `<div><dt>Lance mais lento</dt><dd>${slow.label}<small>${(slow.ms / 1000).toFixed(1).replace('.', ',')} s</small></dd></div>` : ''}</dl>
-        ${more ? btn('review', `Revisar mais ${more}`, 'primary') : fresh ? btn('learn', 'Aprender outra linha', 'primary') : ''}${btn('home', 'Voltar às aberturas')}</section>`, {
-        home, review: () => session(dueItems()), learn: () => session(newItems().slice(0, 1)),
+        ${typeof order === 'function' ? btn('batch', 'Treinar as próximas', 'primary') : more ? btn('review', `Revisar mais ${more}`, 'primary') : fresh ? btn('learn', 'Aprender outra linha', 'primary') : ''}${btn('home', 'Voltar ao repertório')}</section>`, {
+        home: () => (reps().some((r) => r.id === from) ? detail(from) : home()), batch: () => session((order as () => Item[])(), order), review: () => session(dueItems()), learn: () => session(newItems().slice(0, 1)),
       });
     }
     run();
@@ -437,7 +471,9 @@ export function createOpenings(el: HTMLElement, host: Host) {
     /** O tabuleiro só aceita peças quando alguma tela espera um lance. */
     userMove(from: Square, to: Square, promotion?: Code[1]) { if (onMove) onMove(from, to, promotion as Kind | undefined); else host.reject(from); },
     /** Depois de navegar com as setas ou trocar a notação. */
-    refresh() { if (kept) draw(); },
+    refresh() { if (kept) { onStep?.(); draw(); } },
+    /** Seta para a frente quando já se está no último lance. */
+    ahead() { onAhead?.(); },
     open() {
       if (kept) return;
       kept = host.snapshot();
@@ -450,7 +486,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
       if (!kept) return;
       const g = kept;
       token++;
-      kept = onMove = primary = undefined;
+      kept = onMove = primary = onStep = onAhead = undefined;
       root.classList.remove('op', 'op-list', 'op-steps');
       el.hidden = true;
       el.replaceChildren();

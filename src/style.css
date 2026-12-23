@@ -348,7 +348,10 @@ details p { margin: 4px 0 0; }
 .t-ok { color: #a9cf7c; } .t-no { color: #ffae96; } .op-say b small { font-size: 14px; font-weight: 600; color: var(--soft); margin-left: 4px; }
 .t-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; } .t-tags i { font-style: normal; font-size: 14px; font-weight: 650; line-height: 1; padding: 6px 9px; border-radius: 7px; background: var(--raise); } .t-tags .on { background: var(--raise2); box-shadow: inset 0 0 0 1.5px #a9cf7c; }
 .t-why { display: block; margin-top: 8px; font-size: 14px; color: var(--soft); } #t-clock { font-variant-numeric: tabular-nums; }
-#tactics .op-two .primary { margin-top: 0; } #tactics .op-two .icon { flex: none; width: 48px; height: 48px; background: var(--raise); border-radius: 9px; }
+:is(#openings,#tactics) .op-two .primary { margin-top: 0; } :is(#openings,#tactics) .op-two .icon { flex: none; width: 48px; height: 48px; background: var(--raise); border-radius: 9px; }
 #moves li em { font-style: normal; color: var(--soft); padding-left: 8px; align-self: center; }
 #tactics .op-say { margin-bottom: 10px; }
 #tactics .op-say a { color: #a9cf7c; white-space: nowrap; }
+.op-ways { margin: 14px 0 6px; } .op-ways .primary { width: 100%; } .op-ways > p { margin: 10px 0 6px !important; } .op-ways .op-row { padding: 8px 0; } .op-sec > .secondary { width: 100%; margin: 4px 0 8px; } #openings .op-two .secondary, #openings .op-two .primary { padding-left: 8px; padding-right: 8px; }
+@media (hover: hover) { .op-ways .op-row:hover { background: var(--raise2); } }
+:is(#openings,#tactics) .op-two:has(.icon) button { margin-top: 0; } #openings .op-ways > .primary { margin-top: 0; }
