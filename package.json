@@ -9,7 +9,7 @@
     "preview": "vite preview --host",
     "build:single": "tsc --noEmit && vite build --mode single && node scripts/rename-single.mjs",
     "icons": "node scripts/icons.cjs",
-    "test": "npm run build && npm run build:single && node tests/offline.cjs && node tests/e2e.cjs && node tests/partidas.cjs && node tests/taticas.cjs"
+    "test": "npm run build && npm run build:single && node tests/offline.cjs && node tests/e2e.cjs && node tests/partidas.cjs && node tests/taticas.cjs && node tests/erros.cjs"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",

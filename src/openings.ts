@@ -44,7 +44,7 @@ const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFull
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const idOf = (rep: Rep, line: Line) => `${rep.color}:${line.moves.join(' ')}`;
-const GREEN = '#5aa02c', AMBER = '#f2a01f';
+const GREEN = '#5aa02c', AMBER = '#f2a01f', RED = '#d9483b', BLUE = '#3f7fc4';
 
 export function createOpenings(el: HTMLElement, host: Host) {
   const root = document.documentElement;
@@ -309,7 +309,18 @@ export function createOpenings(el: HTMLElement, host: Host) {
     const from = items[0].rep.id;
 
     function run() {
-      const it = items[at], { rep, line } = it, moves = line.moves, mine = (i: number) => (i % 2 ? 'b' : 'w') === rep.color;
+      const it = items[at], { rep } = it, main = it.line, mine = (i: number) => (i % 2 ? 'b' : 'w') === rep.color;
+      // A linha em uso: a principal ou o desvio de um erro do adversário.
+      let line = main, moves = main.moves, branch = -1, fork: { san: string; err?: Line }[] | undefined;
+      const seen = new Set<string>();
+      /** Erros comuns do adversário no lance `p` da linha principal, do mais ao menos frequente. */
+      const traps = (p: number): Line[] => {
+        if (p >= main.moves.length || mine(p)) return [];
+        const here = main.moves.slice(0, p).join(' '), m = new Map<string, Line>();
+        for (const l of rep.lines) if (l.err === p && l.moves[p] !== main.moves[p] && l.moves.slice(0, p).join(' ') === here && !m.has(l.moves[p])) m.set(l.moves[p], l);
+        return [...m.values()].sort((a, b) => (share(b, p) ?? 0) - (share(a, p) ?? 0));
+      };
+      const trapped = main.moves.reduce((n, _, p) => n + traps(p).length, 0), on = () => it.mode === 'learn' && !!host.store.get<boolean>('erros');
       const counted = it.counted ??= new Set<number>(), tip = () => host.moves().length;
       let marks: Mark[] = [], peek = false;
       const mark = (m: Mark[]) => { marks = m; host.mark(m); };
@@ -326,14 +337,23 @@ export function createOpenings(el: HTMLElement, host: Host) {
         // De memória, o nome não entrega que vem um erro: na partida ninguém avisa.
         const name = it.mode === 'quiz' && !done && rep.lines.some(isErr) ? rep.name : line.name;
         return `<div class="op-head"><button class="icon" data-op="quit" aria-label="Sair do treino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2>${words(name)}</h2><small>${at + 1} de ${items.length}</small></div>
-          <div class="op-bar"><i style="width:${(ply / moves.length) * 100}%"></i></div>
+          <div class="op-line"><div class="op-bar"><i style="width:${(ply / moves.length) * 100}%"></i></div>${it.mode !== 'learn' ? '' : trapped ? `<button class="op-trap" data-op="trap" aria-pressed="${on()}">Erros<span class="op-long"> comuns</span> dele: ${on() ? 'ligado' : 'desligado'}</button>` : '<small>Sem erros comuns nesta linha</small>'}</div>
           <p class="op-say" role="status">${peek && ply < tip() ? `<b>${ply ? sans(moves.slice(0, ply), ply - 1) : 'Início da linha'}</b>${ply ? words(line.notes?.[ply - 1] ?? '') : ''} ${mine(ply) ? 'Se quiser, jogue daqui de novo.' : ''}` : say || `<b>${title}</b>${esc(rep.name)}`}</p>
-          <div class="op-two">${icon('prev', 'Lance anterior', 'M15 5l-7 7 7 7')}${icon('fwd', 'Próximo lance', 'M9 5l7 7-7 7')}${btn('redo', done ? 'Repetir' : 'Recomeçar')}${done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Testar') : btn('hint', helped ? 'Mostrar' : 'Dica')}</div>`;
+          ${fork && !peek ? `<div class="op-alt">${fork.map((f, k) => `<button data-op="pick" data-arg="${k}" class="${f.err ? 'bad' : ''}">${sans([...moves.slice(0, ply), f.san], ply).trim()}${f.err ? (f.err.mild ? '?!' : '?') : ''}${seen.has(f.san) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
+          <div class="op-two">${icon('prev', 'Lance anterior', 'M15 5l-7 7 7 7')}${icon('fwd', 'Próximo lance', 'M9 5l7 7-7 7')}${btn('redo', done ? 'Repetir' : 'Recomeçar')}${branch >= 0 ? btn('main', 'Voltar à linha', done ? 'primary' : 'secondary') : done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Testar') : btn('hint', helped ? 'Mostrar' : 'Dica')}</div>`;
       }, {
         quit: () => (lines ? summary() : reps().some((r) => r.id === from) ? detail(from) : home()),
         prev: () => host.step(-1), fwd: () => host.step(1),
         // Quantas vezes quiser: a nota da linha é só a da primeira vez.
-        redo: () => { items[at] = { ...it, whole: true, errs: it.graded ? 0 : errors }; run(); },
+        trap: () => {
+          const now = !on(), i = host.ply();
+          host.store.set('erros', now);
+          // Ligou depois de passar pelos erros: recomeça para passar por eles. Desligou: segue a linha.
+          if (now ? done || main.moves.slice(0, i).some((_, p) => traps(p).length) : branch >= 0 || fork) { items[at] = { ...it, whole: true }; run(); } else draw();
+        },
+        pick: (k) => { if (fork) take(fork[+k]); },
+        main: () => leave(),
+        redo: () => { if (branch >= 0) { const l = line, p = branch; leave(); take({ san: l.moves[p], err: l }); return; } items[at] = { ...it, whole: true, errs: it.graded ? 0 : errors }; run(); },
         skip: () => { if (it.linked) { next(); return; } items[at] = { ...it, mode: 'quiz', whole: true, counted: undefined }; run(); },
         hint: () => {
           if (awaiting && host.ply() < tip()) host.step(tip() - host.ply());
@@ -350,12 +370,14 @@ export function createOpenings(el: HTMLElement, host: Host) {
       const later = (f: () => void, ms: number) => setTimeout(() => { if (my === token) f(); }, ms);
       onStep = () => { peek = host.ply() < tip(); host.mark(peek ? [] : marks); };
       // Avançar no fim, aprendendo, joga o lance da seta.
-      onAhead = () => { const m = awaiting && it.mode === 'learn' && host.resolve(moves[host.ply()]); if (m) good(m.from, m.to, m.promotion as Kind | undefined); };
+      onAhead = () => { if (fork) { take(fork[0]); return; } const m = awaiting && it.mode === 'learn' && host.resolve(moves[host.ply()]); if (m) good(m.from, m.to, m.promotion as Kind | undefined); };
 
       const step = () => {
         const i = host.ply();
         if (i >= moves.length) { finish(); return; }
         if (!mine(i)) {
+          const bad = on() && branch < 0 ? traps(i) : [];
+          if (bad.length) { offer(i, bad); return; }
           later(() => { host.play(moves[i]); draw(); step(); }, i === prefix ? 500 : 380);
           return;
         }
@@ -366,6 +388,35 @@ export function createOpenings(el: HTMLElement, host: Host) {
         if (it.mode === 'learn') guide();
         draw();
       };
+      /** Vez do adversário: mostra os erros comuns em vermelho e a linha em azul, e espera a escolha. */
+      function offer(i: number, bad: Line[]) {
+        fork = [{ san: moves[i] }, ...bad.map((err) => ({ san: err.moves[i], err }))];
+        canStep = true;
+        mark(fork.flatMap((f) => { const m = host.resolve(f.san); return m ? [{ from: m.from, to: m.to, color: f.err || main.err === i ? RED : BLUE }] : []; }).reverse());
+        const often1 = bad.map((l) => { const n = share(l, i); return n === undefined ? '' : `${sans([...moves.slice(0, i), l.moves[i]], i).trim()}: ${n < 1 ? 'menos de 1' : n} em cada 100`; }).filter(Boolean).join('; ');
+        say = `<b>O que ele pode jogar?</b><span class="op-long">Faça o lance dele: vermelho é erro comum, azul segue a linha.${often1 ? ` ${often1}.` : ''}</span>`;
+        draw();
+      }
+      function take(f: { san: string; err?: Line }) {
+        if (!fork) return;
+        if (host.ply() < tip()) host.step(tip() - host.ply());
+        const m = host.resolve(f.san);
+        if (!m) return;
+        if (f.err) { branch = host.ply(); line = f.err; moves = line.moves; seen.add(f.san); }
+        fork = undefined; peek = canStep = false; marks = [];
+        host.commit(m.from, m.to, m.promotion as Kind | undefined);
+        draw();
+        step();
+      }
+      /** Do desvio de volta à posição em que o adversário escolhe. */
+      function leave() {
+        if (branch < 0) return;
+        const p = branch;
+        branch = -1; line = main; moves = main.moves;
+        awaiting = done = peek = false; primary = undefined; marks = [];
+        host.show(moves.slice(0, p));
+        offer(p, traps(p));
+      }
       const guide = () => {
         const i = host.ply(), m = host.resolve(moves[i]);
         if (m) mark([{ from: m.from, to: m.to, color: GREEN }]);
@@ -373,8 +424,9 @@ export function createOpenings(el: HTMLElement, host: Host) {
         say = line.err === i - 1 ? `<b>${tag(line)}Ele jogou ${sans(moves.slice(0, i), i - 1)}· j${go}</b>${words(line.notes?.[i - 1] ?? '')} ${note} ${often(line, i - 1)}` : `<b>J${go}</b>${note}`;
       };
       onMove = (from, to, promotion) => {
+        if (fork && host.ply() === tip()) { const f = fork.find((x) => { const m = host.resolve(x.san); return m?.from === from && m.to === to; }); if (f) take(f); else host.reject(from); return; }
         const i = host.ply(), m = host.resolve(moves[i]);
-        if (!(awaiting || done) || !m || !mine(i)) { host.reject(from); return; }
+        if (!(awaiting || fork || done) || !m || !mine(i)) { host.reject(from); return; }
         if (m.from === from && m.to === to && (m.promotion ?? undefined) === promotion) { good(from, to, promotion); return; }
         peek = false;
         host.reject(from);
@@ -389,7 +441,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
       /** Lance certo, no fim da linha ou voltando de um lance anterior. */
       function good(from: Square, to: Square, promotion?: Kind) {
         const i = host.ply();
-        awaiting = done = peek = canStep = false;
+        awaiting = done = peek = canStep = false; fork = undefined;
         primary = undefined; marks = [];
         if (it.mode === 'quiz' && !counted.has(i)) { counted.add(i); times.push({ ms: performance.now() - since, label: `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${host.text(moves[i], rep.color)}` }); if (!misses && !helped) right++; }
         host.commit(from, to, promotion);
@@ -402,10 +454,16 @@ export function createOpenings(el: HTMLElement, host: Host) {
 
       function finish() {
         done = canStep = true;
+        if (branch >= 0) {
+          say = `<b>Erro aproveitado</b>${words(line.notes?.[moves.length - 1] ?? '')} Volte à linha para ver o que mais ele pode jogar.`;
+          primary = leave;
+          draw();
+          return;
+        }
         if (it.mode === 'learn') {
           if (!it.linked) items.splice(at + 1, 0, { rep, line, mode: 'quiz', whole: true });
           it.linked = true;
-          say = '<b>Linha completa</b>Repita com as setas quantas vezes quiser. Continuar testa de memória.';
+          say = '<b>Linha completa</b>Repita com as setas quantas vezes quiser. Continuar testa de memória.' + (trapped && !on() ? ` Ou ligue os erros comuns: há ${trapped} nesta linha.` : '');
         } else if (it.graded) say = '<b>Linha completa</b>Repita quantas vezes quiser.';
         else {
           it.graded = true;

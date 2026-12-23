@@ -15,6 +15,7 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [x] Repertório pessoal: 1.e4 completo de brancas; Siciliana Clássica contra 1.e4
 - [x] Erros comuns do adversário, com frequência no nível do jogador e como aproveitar
 - [x] Setas voltam e avançam no treino; tentativas sem limite; treinar o mais comum, misturado ou revisar
+- [x] Aprender com os erros comuns do adversário ligados: setas vermelhas dele, resposta em verde
 - [ ] Escolher a defesa contra 1.d4: Grünfeld ou Gambito da Dama Recusado (as duas estão no app para experimentar)
 - [ ] Importar linhas de PGN com variações
 

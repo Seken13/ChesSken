@@ -1,0 +1,30 @@
+// Aprender com os erros comuns do adversário ligados. SHOTS=<pasta> guarda imagens.
+const { chromium, devices } = require('playwright'), path = require('path'), assert = require('assert');
+(async () => {
+  const b = await chromium.launch(), url = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html') + '#aberturas';
+  const go = async (o, tag, touch) => {
+    const p = await (await b.newContext(o)).newPage(), errors = []; p.on('pageerror', (e) => errors.push(e.message)); p.setDefaultTimeout(6000); await p.goto(url);
+    const hit = (l) => (touch ? l.tap() : l.click()), op = (k) => p.locator(`#openings [data-op=${k}]`).first(), say = () => p.textContent('.op-say'), n = (k) => p.waitForFunction((k) => document.querySelectorAll('#moves [data-ply]').length === k, k);
+    const shot = async (x) => { if (process.env.SHOTS) { await p.waitForTimeout(250); await p.screenshot({ path: path.join(process.env.SHOTS, `er-${tag}-${x}.png`) }); } };
+    const sq = async (a, z) => { const r = await p.locator('#board').boundingBox(); for (const q of [a, z]) { const x = r.x + (q.charCodeAt(0) - 96.5) * r.width / 8, y = r.y + (8.5 - q[1]) * r.height / 8; await (touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y)); } };
+    const colors = () => p.locator('.marks path').evaluateAll((l) => l.map((e) => (e.getAttribute('stroke') || e.getAttribute('fill') || e.style.stroke || e.style.fill)));
+    await hit(p.locator('[data-op=preview][data-arg=e4]')); await hit(op('add')); await p.locator('.op-sec summary').first().click(); await hit(p.locator('.op-row', { hasText: 'Giuoco Pianissimo' }).first()); await hit(op('train')); await p.waitForTimeout(300);
+    assert.equal(await op('trap').getAttribute('aria-pressed'), 'false');
+    // Primeira vez: só a linha. No fim, o app oferece os erros.
+    for (let k = 0; k < 30 && !(await op('next').count()); k++) { await hit(op('fwd')); await p.waitForTimeout(430); } assert.match(await say(), /ligue os erros comuns: há 7/);
+    await hit(op('trap')); await n(0); assert.equal(await op('trap').getAttribute('aria-pressed'), 'true'); await p.waitForTimeout(250);
+    let stops = 0; for (let k = 0; k < 6 && !(await op('pick').count()); k++) { await hit(op('fwd')); await p.waitForTimeout(500); } const at = await p.locator('#moves [data-ply]').count(); const w = await p.locator('#board').boundingBox();
+    const picks = await p.locator('[data-op=pick]').count(); assert(picks >= 2); assert.equal(await p.locator('.marks path').count(), picks); const c = await colors(); await shot('escolha'); for (const k of ['redo', 'pick']) { const r = await op(k).boundingBox(); assert(r.y + r.height <= p.viewportSize().height, k + ' cortado'); } assert.match(await say(), /O que ele pode jogar/);
+    // Lance fora das setas volta; o do erro, jogado no tabuleiro, abre o desvio com seta verde e texto.
+    await sq('a7', 'a6'); await p.waitForTimeout(200); assert.equal(await p.locator('#moves [data-ply]').count(), at);
+    if (at === 3) await sq('f7', 'f6'); else await hit(p.locator('[data-op=pick]').nth(1)); await n(at + 1); await p.waitForTimeout(250); assert.match(await say(), /Ele jogou.*jogue/s); assert.equal(await p.locator('.marks path').count(), 1); assert.notDeepEqual(await colors(), c.slice(0, 1)); await shot('punir'); if (touch) assert.deepEqual(await p.locator('#board').boundingBox(), w);
+    for (let k = 0; k < 30 && !/Erro aproveitado/.test(await say()); k++) { await hit(op('fwd')); await p.waitForTimeout(430); } await shot('fim'); await hit(op('redo')); await n(at + 1); await p.waitForTimeout(200); await hit(op('main')); await n(at); assert.match(await p.locator('.op-alt').textContent(), /✓/); assert.equal(await p.locator('.marks path').count(), picks);
+    // Voltar com a seta e avançar traz a escolha de volta; seguir a linha chega ao fim.
+    await hit(op('prev')); await p.waitForTimeout(100); assert.equal(await op('pick').count(), 0); await hit(op('fwd')); await p.waitForTimeout(100); assert.equal(await p.locator('[data-op=pick]').count(), picks);
+    for (let k = 0; k < 60 && !(await op('next').count()); k++) { if (await op('pick').count()) stops++; await hit(op('fwd')); await p.waitForTimeout(430); } assert(stops >= 2); assert.match(await say(), /Linha completa/);
+    // Desligar no meio de uma escolha segue a linha normal; a escolha fica guardada.
+    await hit(op('redo')); await n(0); await p.waitForTimeout(250); for (let k = 0; k < 6 && !(await op('pick').count()); k++) { await hit(op('fwd')); await p.waitForTimeout(500); } await hit(op('trap')); await n(0); assert.equal(await p.evaluate(() => localStorage['chessken.erros']), 'false');
+    await hit(op('skip')); await p.waitForTimeout(300); assert.equal(await op('trap').count(), 0); assert.deepEqual(errors, []); console.log('ok erros comuns', tag, 'primeira parada no lance', at, 'opções', picks);
+  };
+  await Promise.all([go({ viewport: { width: 1280, height: 800 } }, 'pc', false), go({ ...devices['iPhone 15'] }, 'fone', true)]); await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });

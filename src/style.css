@@ -355,3 +355,12 @@ details p { margin: 4px 0 0; }
 .op-ways { margin: 14px 0 6px; } .op-ways .primary { width: 100%; } .op-ways > p { margin: 10px 0 6px !important; } .op-ways .op-row { padding: 8px 0; } .op-sec > .secondary { width: 100%; margin: 4px 0 8px; } #openings .op-two .secondary, #openings .op-two .primary { padding-left: 8px; padding-right: 8px; }
 @media (hover: hover) { .op-ways .op-row:hover { background: var(--raise2); } }
 :is(#openings,#tactics) .op-two:has(.icon) button { margin-top: 0; } #openings .op-ways > .primary { margin-top: 0; }
+.op-line { display: flex; align-items: center; gap: 12px; margin: 0 0 6px; min-height: 36px; } .op-line .op-bar { flex: 1; margin: 0; } .op-line small { font-size: 14px; color: var(--soft); }
+.op-trap { height: 36px; padding: 0 12px; border-radius: 8px; font-size: 14px; font-weight: 650; background: var(--raise); color: var(--ink); } .op-trap[aria-pressed=true] { background: #ef7a5a; color: #2b0c04; }
+.op-two:has(.icon) button:not(.icon) { flex: 1 1 auto; white-space: nowrap; } #openings .op-say { margin-bottom: 8px; }
+@media (max-width: 879px) { .op-long { display: none; } .op #openings .op-say:has(.op-long) { flex: 1 0 26px; min-height: 26px; margin-bottom: 0; } #openings .op-say:has(.op-long) + .op-alt { margin: 4px 0 8px; } }
+/* No celular o botão dos erros sobe para a linha do título: sobra altura para o texto e os botões. */
+@media (max-width: 879px) {
+  .op-line:has(.op-trap) { position: relative; min-height: 0; } .op-trap { position: absolute; right: 0; bottom: calc(100% + 5px); }
+  .op-head:has(+ .op-line .op-trap) > small { display: none; } .op-head:has(+ .op-line .op-trap) h2 { padding-right: 150px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
