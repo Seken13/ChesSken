@@ -28,7 +28,7 @@ const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu
 const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
-  ['evalbar', 'Barra de avaliação nas aberturas'],
+  ['evalbar', 'Barra de avaliação nas aberturas e táticas'],
 ];
 
 const store = {
@@ -75,7 +75,11 @@ const board = new Board($('#board'), {
 if (saved?.flipped) board.flip('b');
 const evalbar = createEvalBar($('#board'));
 /** A barra vale nas aberturas, com o tabuleiro em uso. */
-const syncBar = () => evalbar.show(prefs.evalbar && openings?.active && !document.documentElement.classList.contains('op-list') ? game.fen : undefined, board.orientation === 'b');
+const syncBar = () => {
+  const inUse = prefs.evalbar && !document.documentElement.classList.contains('op-list');
+  // Nas táticas o lugar fica reservado e a barra só aparece com o problema resolvido.
+  evalbar.show(inUse && (openings?.active || tactics?.active && tactics.solved) ? game.fen : undefined, board.orientation === 'b', inUse && !!tactics?.active);
+};
 
 function toDest(m: Move): Dest {
   const castleRook = m.isKingsideCastle() ? `h${m.from[1]}` : m.isQueensideCastle() ? `a${m.from[1]}` : undefined;
@@ -344,8 +348,9 @@ addEventListener('keydown', (e) => {
   if ((e.target as HTMLElement).matches('textarea, select, input:not([type=radio], [type=checkbox])')) return;
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return;
   // E liga os erros comuns do adversário; D pede a dica, M joga mais lances, B mostra a barra. Valem quando o botão está na tela.
-  const op = { e: 'trap', d: 'hint', m: 'more', b: 'bar' }[e.key.toLowerCase()];
-  if (op) { if (!e.repeat) document.querySelector<HTMLElement>(`#panel [data-op=${op}]`)?.click(); return; }
+  // Nas táticas, M continua depois do problema e C abre o comentário.
+  const op = { e: 'trap', d: 'hint', m: tactics?.active ? 'cont' : 'more', b: 'bar', c: 'note' }[e.key.toLowerCase()];
+  if (op) { e.preventDefault(); if (!e.repeat) document.querySelector<HTMLElement>(`#panel [data-op=${op}]`)?.click(); return; }
   const k = { ArrowLeft: 'prev', ArrowRight: 'next', ArrowUp: 'first', ArrowDown: 'last', f: 'flip', a: 'layout', t: 'focus' }[e.key.length > 1 ? e.key : e.key.toLowerCase()];
   if (e.key === 'Escape' && focused()) leaveFocus();
   if (!k) return;

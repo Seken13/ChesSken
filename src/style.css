@@ -388,9 +388,17 @@ details p { margin: 4px 0 0; }
   .op-bars { display: none; }
   #evalbar { left: 0; top: 100%; width: 100%; height: 15px; border-radius: 0; box-shadow: none; z-index: 2; } #evalbar i, #evalbar.flip i { top: 0; bottom: 0; right: auto; height: auto; width: var(--w, 50%); }
   #evalbar b { line-height: 15px; font-size: 11px; bottom: 0 !important; top: 0; padding: 0 8px; text-align: right; } #evalbar.up b { text-align: left; }
-  .has-eval #openings { padding-top: 16px; }
+  .has-eval :is(#openings,#tactics) { padding-top: 16px; }
 }
 /* No celular "Jogar mais" fica ao lado do texto, sem roubar altura. */
 @media (max-width: 879px) and (min-height: 521px) {
   #openings:has([data-op=more]) { position: relative; } #openings .op-alt:has([data-op=more]) { position: absolute; right: 14px; bottom: 68px; margin: 0; } #openings .op-say:has(+ .op-alt [data-op=more]) { padding-right: 118px; }
 }
+
+/* ---------- táticas: comentário, revisão do dia e continuação ---------- */
+#tactics .op-two { gap: 6px; } #tactics .op-two .icon { width: 42px; } #tactics .op-two .primary, #tactics .op-two .secondary { padding-left: 8px; padding-right: 8px; }
+#t-note { display: block; width: 100%; min-height: 96px; margin: 4px 0 10px; padding: 10px 12px; border: 0; border-radius: 9px; resize: none; font: inherit; font-size: 16px; background: var(--bg); color: var(--ink); user-select: text; -webkit-user-select: text; }
+.t-pen { position: relative; } .t-pen[aria-pressed=true] { background: var(--raise2); } .t-pen u { position: absolute; right: 8px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ffd08a; }
+.t-mine { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: var(--raise); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.t-wrong { margin-top: 12px; background: var(--raise); padding: 12px 14px; } .g-tag.t-yes { background: var(--go); color: #16210a; } #tactics .op-row > .g-tag { margin-right: 0; }
+@media (max-width: 879px) and (min-height: 521px) { #tactics #t-note { flex: 1; min-height: 0; } #tactics:has([data-op=sol]) { position: relative; } #tactics .op-alt { position: absolute; right: 14px; bottom: 68px; margin: 0; } #tactics .op-say:has(+ .op-alt) { padding-right: 128px; } }

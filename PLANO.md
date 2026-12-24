@@ -27,6 +27,7 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [x] **Acerto é acerto, mesmo lento.** O tempo aparece à parte, comparado com uma referência
 - [x] Os erros voltam em 1, 3, 7 e 21 dias
 - [x] Temas escolhidos pelo que mais custa nas partidas
+- [x] Refazer as erradas do dia (entendi ou difícil), continuação livre com o motor e comentário por problema
 - [x] Cinco posições das próprias partidas na meta do dia, dos erros mais caros
 
 ## 4. Jogar contra o computador

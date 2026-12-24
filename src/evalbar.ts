@@ -50,9 +50,9 @@ export function createEvalBar(board: HTMLElement) {
     rate,
     /** Sequência que o motor acha melhor para os dois lados. */
     think: async (fen: string) => (new Chess(fen).isGameOver() ? [] : (await (engine ??= new Engine()).analyse(fen, 300000)).pv),
-    show(fen: string | undefined, flipped: boolean) {
+    show(fen: string | undefined, flipped: boolean, reserve = false) {
       now = fen; el.hidden = !fen;
-      document.documentElement.classList.toggle('has-eval', !!fen);
+      document.documentElement.classList.toggle('has-eval', !!fen || reserve);
       el.classList.toggle('flip', flipped);
       if (!fen) return;
       const r = known.get(fen);
