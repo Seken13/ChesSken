@@ -396,9 +396,14 @@ details p { margin: 4px 0 0; }
 }
 
 /* ---------- táticas: comentário, revisão do dia e continuação ---------- */
-#tactics .op-two { gap: 6px; } #tactics .op-two .icon { width: 42px; } #tactics .op-two .primary, #tactics .op-two .secondary { padding-left: 8px; padding-right: 8px; }
+:is(#openings,#tactics) .op-two { gap: 6px; } :is(#openings,#tactics) .op-two .icon { width: 42px; } #tactics .op-two .primary, #tactics .op-two .secondary { padding-left: 8px; padding-right: 8px; }
 #t-note { display: block; width: 100%; min-height: 96px; margin: 4px 0 10px; padding: 10px 12px; border: 0; border-radius: 9px; resize: none; font: inherit; font-size: 16px; background: var(--bg); color: var(--ink); user-select: text; -webkit-user-select: text; }
 .t-pen { position: relative; } .t-pen[aria-pressed=true] { background: var(--raise2); } .t-pen u { position: absolute; right: 8px; top: 8px; width: 8px; height: 8px; border-radius: 50%; background: #ffd08a; }
 .t-mine { display: block; margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: var(--raise); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .t-wrong { margin-top: 12px; background: var(--raise); padding: 12px 14px; } .g-tag.t-yes { background: var(--go); color: #16210a; } #tactics .op-row > .g-tag { margin-right: 0; }
 @media (max-width: 879px) and (min-height: 521px) { #tactics #t-note { flex: 1; min-height: 0; } #tactics:has([data-op=sol]) { position: relative; } #tactics .op-alt { position: absolute; right: 14px; bottom: 68px; margin: 0; } #tactics .op-say:has(+ .op-alt) { padding-right: 128px; } }
+
+/* ---------- aprender e treinar ---------- */
+.op-way { margin: 14px 0 0; } .op-way button[aria-pressed=true] { background: var(--go); color: #16210a; } .op-ways > p:first-child { margin: 0 0 12px !important; } #openings .op-ways .secondary { width: 100%; margin-top: 10px; }
+.op-why { display: block; margin-top: 8px; } .op-say .op-why b { font-size: 14px; color: var(--soft); margin: 0; } .op-his { display: block; margin-top: 6px; color: var(--soft); font-size: 15px; }
+@media (max-width: 879px) { .op-why { display: inline; margin: 0; } .op-say .op-why b { display: inline; } .op-why b::after { content: ': '; } .op-why + .op-why::before { content: ' '; } }

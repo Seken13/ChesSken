@@ -17,6 +17,7 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [x] Setas voltam e avançam no treino; tentativas sem limite; treinar o mais comum, misturado ou revisar
 - [x] Aprender com os erros comuns do adversário ligados: setas vermelhas dele, resposta em verde
 - [x] Barra de avaliação e saldo do erro; jogar mais lances depois da linha; teclas E, D, M e B
+- [x] Aprender (ver e entender, sem nota) separado de Treinar (de cabeça, dicas em três níveis, repetir na hora); treino de punir erros
 - [ ] Escolher a defesa contra 1.d4: Grünfeld ou Gambito da Dama Recusado (as duas estão no app para experimentar)
 - [ ] Importar linhas de PGN com variações
 
