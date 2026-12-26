@@ -33,10 +33,11 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [x] Refazer as erradas do dia (entendi ou difícil), continuação livre com o motor e comentário por problema
 - [x] Cinco posições das próprias partidas na meta do dia, dos erros mais caros
 
-## 4. Jogar contra o computador
-- [x] Pré-lances em fila (já valem nas aberturas e táticas)
-
-Níveis de força e relógio. Avaliar a licença do motor (Stockfish é GPL).
+## 4. Jogar contra o computador (primeira versão pronta)
+- [x] Revisão: ameaças, alvos, momentos críticos, comentário de cada lance, voltar o lance
+- [x] Desafio: rating de 400 a 2300 e máximo, relógio, histórico por nível, análise no fim
+- [x] Pré-lances em fila
+- [ ] Começar de uma posição das minhas aberturas
 
 ## 5. Análise das partidas (primeira versão pronta)
 - [x] Buscar partidas do chess.com ou importar PGN; base guardada no aparelho

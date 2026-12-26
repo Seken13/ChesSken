@@ -9,6 +9,7 @@ import { nameOf } from './book';
 import { preload } from './engine';
 import { createEvalBar } from './evalbar';
 import { createGames } from './games';
+import { createPlay } from './play';
 import { createTactics } from './tactics';
 import { puzzles } from './puzzles';
 import { createOpenings, type Host } from './openings';
@@ -29,7 +30,7 @@ const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
   ['premove', 'Pré-lances'],
-  ['evalbar', 'Barra de avaliação nas aberturas e táticas'],
+  ['evalbar', 'Barra de avaliação (aberturas, táticas e revisão)'],
 ];
 
 const store = {
@@ -59,8 +60,9 @@ let studio: ReturnType<typeof createStudio> | undefined;
 let openings: ReturnType<typeof createOpenings> | undefined;
 let games: ReturnType<typeof createGames> | undefined;
 let tactics: ReturnType<typeof createTactics> | undefined;
-/** Seção que está usando o tabuleiro agora (aberturas, táticas ou partidas). */
-const section = () => [openings, tactics, games].find((x) => x?.active);
+let play: ReturnType<typeof createPlay> | undefined;
+/** Seção que está usando o tabuleiro agora (jogar, aberturas, táticas ou partidas). */
+const section = () => [play, openings, tactics, games].find((x) => x?.active);
 /** Fora da partida normal: nada é salvo por cima dela nem aparecem os avisos dela. */
 const away = () => !!(studio?.active || section());
 const game = new Game();
@@ -80,7 +82,7 @@ const evalbar = createEvalBar($('#board'));
 const syncBar = () => {
   const inUse = prefs.evalbar && !document.documentElement.classList.contains('op-list');
   // Nas táticas o lugar fica reservado e a barra só aparece com o problema resolvido.
-  evalbar.show(inUse && (openings?.active || tactics?.active && tactics.solved) ? game.fen : undefined, board.orientation === 'b', inUse && !!tactics?.active);
+  evalbar.show(inUse && (openings?.active || tactics?.active && tactics.solved || play?.active && play.showBar) ? game.fen : undefined, board.orientation === 'b', inUse && !!(tactics?.active || play?.active && play.showBar));
 };
 
 function toDest(m: Move): Dest {
@@ -405,11 +407,12 @@ const host: Host = {
 };
 openings = createOpenings($('#openings'), host);
 games = createGames($('#games'), host, (text) => { if (!games?.active) toast(text); });
+play = createPlay($('#play'), host);
 tactics = createTactics($('#tactics'), host, { openings: () => openings!.today(), tab: (id) => showTab(id) });
 /** Troca de seção; o endereço (#aberturas) permite voltar direto nela. */
-const TABS: Record<string, string> = { board: '#tabuleiro', openings: '#aberturas', tactics: '#taticas', games: '#partidas' };
+const TABS: Record<string, string> = { board: '#tabuleiro', play: '#jogar', openings: '#aberturas', tactics: '#taticas', games: '#partidas' };
 function showTab(id: string) {
-  const all: Record<string, { open(): void; close(): void }> = { openings: openings!, tactics: tactics!, games: games! };
+  const all: Record<string, { open(): void; close(): void }> = { play: play!, openings: openings!, tactics: tactics!, games: games! };
   for (const k in all) if (k !== id) all[k].close();
   if (id === 'board') syncBar();
   if (all[id]) { studio?.close(); $('#toast').hidden = true; all[id].open(); }
@@ -420,7 +423,7 @@ $('#tabs').addEventListener('click', (e) => { const id = (e.target as HTMLElemen
 
 applyPrefs();
 render(false);
-for (const id of ['openings', 'tactics', 'games']) if (location.hash === TABS[id]) showTab(id);
+for (const id of ['play', 'openings', 'tactics', 'games']) if (location.hash === TABS[id]) showTab(id);
 
 if (import.meta.env.PROD && import.meta.env.MODE !== 'single' && 'serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => setTimeout(() => { preload(); void puzzles(); }, 3000), () => {});

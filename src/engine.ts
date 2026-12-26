@@ -14,6 +14,8 @@ export const preload = () => { void source().catch(() => {}); };
 export class Engine {
   private worker?: Worker;
   private last: Eval = { cp: 0, mate: 0, pv: [] };
+  private many: Eval[] = [];
+  private pvs = 1;
   private done?: (e: Eval) => void;
   private fail?: (e: Error) => void;
   private queue: Promise<unknown> = Promise.resolve();
@@ -32,18 +34,20 @@ export class Engine {
   }
 
   private read(l: string) {
-    const s = l.match(/ score (cp|mate) (-?\d+)\b( \w*bound)?.*? pv (.+)/);
+    const s = l.match(/ score (cp|mate) (-?\d+)\b( \w*bound)?.*? pv (.+)/), k = +(l.match(/ multipv (\d+)/)?.[1] ?? 1) - 1;
     // "lowerbound"/"upperbound" é nota provisória (busca cortada no meio): só serve se não houver outra.
-    if (s) { if (!s[3] || !this.last.pv.length) this.last = { cp: s[1] === 'cp' ? +s[2] : Math.sign(+s[2]) * 10000, mate: s[1] === 'mate' ? +s[2] : 0, pv: s[4].trim().split(' ') }; }
-    else if (l.startsWith('bestmove')) this.done?.(this.last);
+    if (s) { if (!s[3] || !this.many[k]) this.many[k] = { cp: s[1] === 'cp' ? +s[2] : Math.sign(+s[2]) * 10000, mate: s[1] === 'mate' ? +s[2] : 0, pv: s[4].trim().split(' ') }; }
+    else if (l.startsWith('bestmove')) { this.last = this.many[0] ?? this.last; this.done?.(this.last); }
   }
 
   /** Avaliação do ponto de vista de quem joga. */
-  analyse(fen: string, nodes: number): Promise<Eval> {
+  analyse(fen: string, nodes: number, lines = 1): Promise<Eval> {
     const job = this.queue.then(async () => {
       if (!this.worker) await this.start();
       return new Promise<Eval>((ok, no) => {
         this.last = { cp: 0, mate: 0, pv: [] };
+        this.many = [];
+        if (lines !== this.pvs) this.worker!.postMessage(`setoption name MultiPV value ${this.pvs = lines}`);
         this.done = ok; this.fail = no;
         this.worker!.postMessage(`position fen ${fen}`);
         this.worker!.postMessage(`go nodes ${nodes}`);
@@ -52,6 +56,9 @@ export class Engine {
     this.queue = job.catch(() => {});
     return job;
   }
+
+  /** As `n` melhores continuações, da melhor para a pior. */
+  lines(fen: string, nodes: number, n: number): Promise<Eval[]> { return this.analyse(fen, nodes, n).then(() => this.many.filter(Boolean)); }
 
   close() { this.worker?.terminate(); this.worker = undefined; }
 }

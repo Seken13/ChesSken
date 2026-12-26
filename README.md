@@ -19,6 +19,7 @@ App de xadrez offline para PC e iPhone. Um só código (TypeScript + Vite), sem 
 | `src/openings.ts` | Treino de aberturas: repertório, repetição espaçada, linhas próprias |
 | `src/data/courses.txt` | Repertórios prontos. Confira com `node tools/conferir-aberturas.cjs` depois de editar |
 | `src/games.ts` | Aba Partidas: buscar do chess.com, relatório, rever e treinar os próprios erros |
+| `src/play.ts`, `src/bot.ts` | Aba Jogar: revisão com treinador e desafio por rating |
 | `src/tactics.ts` | Aba Táticas: meta de 20, escolha dos problemas, revisão dos erros |
 | `src/puzzles.ts` | Base de problemas, temas, rating e tempo de referência |
 | `src/review.ts` | Leitura das partidas e análise de cada erro (gravidade, tipo, se o adversário aproveitou) |
@@ -53,3 +54,7 @@ O motor em `src/engine/` é o Stockfish.js 19 lite (GPL v3), sem modificações:
 ## Linhas de abertura
 
 Em `src/data/courses.txt`, o que vem depois de ` | ` completa a linha até o 10º lance e foi gerado por `tools/estender-linhas.cjs` (motor mais comentários tirados da posição). O progresso e as frequências usam só a parte antes do ` | `. Depois de editar, rode `tools/conferir-aberturas.cjs` e `tools/frequencias.py`.
+
+## Contra o computador
+
+`src/bot.ts` escolhe os lances: o Stockfish dá nota a todos e o nível sorteia quanto "perder", com o perfil de erros medido em 220 partidas reais. A tabela `LEVELS` converte rating aproximado do chess.com em tamanho dos erros; veio de 360 partidas entre os próprios níveis. `src/play.ts` tem os modos Revisão e Desafio.

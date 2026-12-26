@@ -156,7 +156,7 @@ export function phaseOf(fen: string, ply: number): 'abertura' | 'meio' | 'final'
 }
 const uci = (m: string) => ({ from: m.slice(0, 2) as Square, to: m.slice(2, 4) as Square, promotion: m[4] });
 /** Joga a sequência e devolve quanto material ela muda, parando só numa posição sem captura em seguida. */
-function swing(fen: string, pv: string[], me: Color, max: number) {
+export function swing(fen: string, pv: string[], me: Color, max: number) {
   const c = new Chess(fen), from = material(c, me);
   let n = 0;
   for (const m of pv) {
@@ -168,7 +168,7 @@ function swing(fen: string, pv: string[], me: Color, max: number) {
   return material(c, me) - from;
 }
 
-function classify(before: string, san: string, was: Eval, after: string, now: Eval, me: Color, ply: number): Kind {
+export function classify(before: string, san: string, was: Eval, after: string, now: Eval, me: Color, ply: number): Kind {
   // `was` é da minha vez; `now` é da vez do adversário.
   if (now.mate > 0 && !(was.mate < 0)) return 'mate';
   if (was.mate > 0) return 'mateperdido';
