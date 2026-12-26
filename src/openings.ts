@@ -24,6 +24,10 @@ export interface Host {
   commit(from: Square, to: Square, promotion?: Kind): void;
   reject(from: Square): void;
   undo(): void;
+  /** Joga o próximo pré-lance da fila, se houver; se não valer na posição, cancela todos. */
+  premove(): void;
+  /** Cancela a fila de pré-lances. */
+  unqueue(): void;
   orient(c: Color): void;
   mark(m: Mark[]): void;
   wrong(): void;
@@ -61,6 +65,8 @@ export function createOpenings(el: HTMLElement, host: Host) {
   let only: '' | 'main' | 'err' = '', way: 'learn' | 'train' = 'learn', origin: '' | 'errs' = '';
   const opened = new Set<string>();
   let onStep: (() => void) | undefined, onAhead: (() => void) | undefined;
+  /** Cor de quem espera a resposta do adversário e já pode deixar pré-lances. */
+  let waiting: Color | undefined;
   let canStep = false, token = 0, query = '', primary: (() => void) | undefined;
   const actions = new Map<string, (arg: string) => void>();
 
@@ -118,7 +124,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
   /** Troca de tela: `list` ocupa tudo no celular; `board` mostra o tabuleiro com o painel embaixo. */
   function screen(kind: 'list' | 'board', view: () => string, acts: Record<string, (arg: string) => void>, steps = false) {
     token++;
-    onMove = primary = onStep = onAhead = undefined;
+    onMove = primary = onStep = onAhead = waiting = undefined;
     canStep = steps;
     root.classList.toggle('op-list', kind === 'list');
     root.classList.toggle('op-steps', steps);
@@ -467,17 +473,20 @@ export function createOpenings(el: HTMLElement, host: Host) {
         if (!mine(i)) {
           canStep = true;
           const o = options();
-          if (o) { paused = true; awaiting = false; mark(arrows(o)); draw(); return; }
+          if (o) { waiting = undefined; host.unqueue(); paused = true; awaiting = false; mark(arrows(o)); draw(); return; }
           canStep = false;
+          waiting = rep.color;
           later(() => { host.play(moves[i]); draw(); step(); }, i === prefix ? 500 : 380);
           return;
         }
+        waiting = undefined;
         awaiting = canStep = true;
         misses = 0;
         helped = 0;
         since = performance.now();
         if (it.mode === 'learn') guide(); else if (i >= base) say = `${say.includes('também serve') ? say : ''}<b>Sua vez</b>Ache um bom lance.`;
         draw();
+        host.premove();
       };
       /** Escolha feita na vez do adversário, no fim ou voltando a um lance anterior. */
       function take(f: { san: string; err?: Line }) {
@@ -522,6 +531,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
       }
       function plan(n: number) {
         awaiting = done = peek = canStep = false; primary = undefined; marks = [];
+        waiting = rep.color;
         draw();
         const fen = host.fens().at(-1)!;
         host.bar.think(fen).then((pv) => {
@@ -615,6 +625,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
       }
 
       function finish() {
+        waiting = undefined; host.unqueue();
         done = canStep = true;
         if (base < Infinity) {
           over ||= new Chess(host.fens().at(-1)!).isGameOver();
@@ -705,6 +716,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
     today() { if (!kept) load(); return { due: dueItems().length, has: reps().length > 0, done: data.days.includes(today()) }; },
     get active() { return !!kept; },
     get canStep() { return canStep; },
+    get waiting() { return waiting; },
     /** O tabuleiro só aceita peças quando alguma tela espera um lance. */
     userMove(from: Square, to: Square, promotion?: Code[1]) { if (onMove) onMove(from, to, promotion as Kind | undefined); else host.reject(from); },
     /** Depois de navegar com as setas ou trocar a notação. */
@@ -723,7 +735,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
       if (!kept) return;
       const g = kept;
       token++;
-      kept = onMove = primary = onStep = onAhead = undefined;
+      kept = onMove = primary = onStep = onAhead = waiting = undefined;
       root.classList.remove('op', 'op-list', 'op-steps');
       el.hidden = true;
       el.replaceChildren();

@@ -8,7 +8,10 @@ export interface BoardHooks {
   dests(from: Square): Dest[];
   move(from: Square, to: Square, promotion?: Kind): void;
   illegal(): void;
+  /** Cor que pode fazer pré-lances agora: a de quem espera a resposta do adversário. */
+  premover(): Color | undefined;
 }
+export interface Premove { from: Square; to: Square; color: Color }
 export interface Mark { from: Square; to: Square; color: string }
 interface Piece { el: HTMLElement; code: Code }
 interface Drag {
@@ -37,6 +40,14 @@ export class Board {
   /** Casa de onde a peça foi solta à mão: ela já está no destino, não anima. */
   private dropped?: Square;
 
+  /** Fila de pré-lances. As peças aparecem como ficariam depois deles; `real` é a posição de verdade. */
+  private pre: Premove[] = [];
+  private real: Position = new Map();
+  /** A seleção atual começou como pré-lance: sobrevive à jogada do adversário. */
+  private early = false;
+  /** O lance que está sendo feito veio da fila: a peça já está no destino. */
+  private fromQueue = false;
+
   private squares = div('layer');
   private hints = div('layer');
   private army = div('layer');
@@ -59,6 +70,7 @@ export class Board {
     addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
       if (this.pending) this.cancelPromotion();
+      else if (this.pre.length) { this.cancelDrag(); this.cancelPremoves(); }
       else { this.cancelDrag(); this.deselect(); }
     });
     this.drawCoords();
@@ -87,7 +99,16 @@ export class Board {
    * andou; o resto casa cada casa com a peça igual mais próxima.
    */
   set(next: Position, o: { animate: boolean; hint?: [Square, Square]; lastMove?: [Square, Square]; check?: Square }) {
-    this.endInteraction();
+    this.real = next;
+    this.lastMove = o.lastMove;
+    this.check = o.check;
+    this.layout(o.animate, this.fromQueue ? undefined : o.hint);
+    this.fromQueue = false;
+  }
+
+  private layout(animate: boolean, hint?: [Square, Square]) {
+    const next = this.ahead(), held = this.early ? this.drag : undefined, sel = this.early ? this.selected : undefined, o = { animate, hint };
+    if (sel) { if (this.marks.length) { this.marks = []; this.drawMarks(); } } else this.endInteraction();
     const old = new Map(this.pieces), now = new Map<Square, Piece>();
     const dropped = this.dropped;
     this.dropped = undefined;
@@ -97,6 +118,7 @@ export class Board {
       old.delete(from);
       now.set(to, p);
       if (p.code !== code) { p.el.className = `piece ${code}`; p.code = code; }
+      if (p === held?.piece && to === held.from) return; // está na mão de quem joga
       this.slide(p.el, to, from !== to && o.animate && from !== dropped);
     };
 
@@ -125,9 +147,74 @@ export class Board {
     }
 
     this.pieces = now;
-    this.lastMove = o.lastMove;
-    this.check = o.check;
+    // A peça escolhida continua na mão, a não ser que tenha sido capturada.
+    if (held && now.get(held.from) !== held.piece) this.release();
+    if (sel) {
+      if (now.get(sel)?.code[0] === (this.premover() ?? this.hooks.turn())) this.select(sel);
+      else { this.selected = undefined; this.dests = []; this.early = false; }
+    }
     this.paint();
+  }
+
+  // ---------- pré-lances ----------
+  private premover(): Color | undefined { return this.pre[0]?.color ?? this.hooks.premover(); }
+
+  /** Posição depois dos pré-lances da fila. */
+  private ahead(): Position {
+    if (!this.pre.length) return this.real;
+    const pos = new Map(this.real);
+    for (const { from, to } of this.pre) {
+      const code = pos.get(from);
+      if (!code) continue;
+      pos.delete(from);
+      pos.set(to, code[1] === 'p' && /[18]/.test(to[1]) ? (`${code[0]}q` as Code) : code);
+      if (code[1] === 'k' && from[0] === 'e' && 'gc'.includes(to[0]) && from[1] === to[1]) {
+        const [a, b] = to[0] === 'g' ? ['h', 'f'] : ['a', 'd'], rook = pos.get((a + from[1]) as Square);
+        if (rook?.[1] === 'r') { pos.delete((a + from[1]) as Square); pos.set((b + from[1]) as Square, rook); }
+      }
+    }
+    return pos;
+  }
+
+  /** Casas que a peça alcança pelo jeito de andar; o caminho pode abrir até lá. */
+  private reach(from: Square): Dest[] {
+    const code = this.pieces.get(from)!.code, f = FILES.indexOf(from[0]), r = +from[1], up = code[0] === 'w' ? 1 : -1, out: Dest[] = [];
+    for (let i = 0; i < 64; i++) {
+      const x = i % 8, y = (i >> 3) + 1, dx = Math.abs(x - f), dy = Math.abs(y - r), to = (FILES[x] + y) as Square;
+      if (to === from) continue;
+      const line = !dx || !dy, diag = dx === dy;
+      const ok = code[1] === 'n' ? dx * dy === 2 : code[1] === 'b' ? diag : code[1] === 'r' ? line : code[1] === 'q' ? line || diag
+        : code[1] === 'k' ? Math.max(dx, dy) === 1 || (from[0] === 'e' && r === (up > 0 ? 1 : 8) && !dy && dx === 2 && this.pieces.get(((x > f ? 'h' : 'a') + r) as Square)?.code === `${code[0]}r`)
+          : (y - r === up && dx <= 1) || (!dx && y - r === 2 * up && r === (up > 0 ? 2 : 7));
+      if (ok) out.push({ to, capture: this.pieces.has(to), promotion: false, castleRook: code[1] === 'k' && dx === 2 ? (((x > f ? 'h' : 'a') + r) as Square) : undefined });
+    }
+    return out;
+  }
+
+  private addPremove(from: Square, to: Square, byHand: boolean) {
+    this.pre.push({ from, to, color: this.premover()! });
+    if (byHand) this.dropped = from;
+    this.selected = undefined; this.dests = []; this.early = false;
+    this.layout(true, [from, to]);
+  }
+
+  /** Tira o próximo da fila para ser jogado. */
+  takePremove(): Premove | undefined {
+    const m = this.pre.shift();
+    if (m) this.fromQueue = true; else this.settle();
+    return m;
+  }
+
+  /** A vez chegou com uma peça já escolhida: agora só valem os lances legais dela. */
+  private settle() { if (this.selected && this.early && !this.premover()) this.select(this.selected); }
+
+  /** Cancela a fila inteira: as peças voltam para a posição de verdade. */
+  cancelPremoves() {
+    if (!this.pre.length && !this.fromQueue) { this.settle(); return; }
+    this.pre = []; this.fromQueue = false;
+    this.dropped = undefined;
+    if (this.selected && !this.drag) { this.selected = undefined; this.dests = []; this.early = false; }
+    this.layout(true);
   }
 
   private get duration() { return parseFloat(getComputedStyle(this.el).getPropertyValue('--move')) || 0; }
@@ -141,6 +228,7 @@ export class Board {
 
   /** Recusa o lance que acabou de ser feito: a peça volta deslizando. */
   reject(from: Square) {
+    if (this.pre.length || this.fromQueue) { this.cancelPremoves(); return; }
     this.dropped = undefined;
     this.endInteraction();
     for (const p of this.pieces.values()) p.el.classList.remove('gone');
@@ -166,6 +254,7 @@ export class Board {
     const cell = (cls: string, sq: Square) => { const d = div(cls); this.put(d, sq); return d; };
     const out: HTMLElement[] = [];
     for (const sq of this.lastMove ?? []) if (sq !== this.selected) out.push(cell('sq last', sq));
+    for (const m of this.pre) out.push(cell('sq pre', m.from), cell('sq pre', m.to));
     if (this.selected) out.push(cell('sq sel', this.selected));
     for (const m of this.marks) if (m.from === m.to) { const d = cell('sq mark', m.from); d.style.background = m.color; out.push(d); }
     if (this.check) out.push(cell('sq check', this.check));
@@ -191,7 +280,8 @@ export class Board {
   // ---------- seleção ----------
   private select(sq: Square) {
     this.selected = sq;
-    this.dests = this.hooks.dests(sq);
+    this.early = !!this.premover();
+    this.dests = this.early ? this.reach(sq) : this.hooks.dests(sq);
     this.paint();
   }
 
@@ -199,6 +289,7 @@ export class Board {
     if (!this.selected) return;
     this.selected = undefined;
     this.dests = [];
+    this.early = false;
     this.paint();
   }
 
@@ -211,6 +302,7 @@ export class Board {
     if (!sq) return;
 
     if (e.button === 2) {
+      if (this.pre.length) { this.cancelDrag(); this.cancelPremoves(); return; }
       if (this.drag) { this.cancelDrag(); this.deselect(); return; }
       const color = e.ctrlKey ? '#e0483e' : e.shiftKey ? '#5aa02c' : e.altKey ? '#3f8fd8' : '#f2a01f';
       this.draw = { id: e.pointerId, from: sq, to: sq, color };
@@ -222,12 +314,12 @@ export class Board {
     if (this.marks.length) { this.marks = []; this.drawMarks(); this.paint(); }
 
     const piece = this.pieces.get(sq);
-    const mine = piece?.code[0] === this.hooks.turn();
+    const mine = piece?.code[0] === (this.premover() ?? this.hooks.turn());
     if (this.selected && !mine) {
       this.attempt(this.selected, sq);
       return;
     }
-    if (!piece || !mine) return;
+    if (!piece || !mine) { if (this.pre.length) this.cancelPremoves(); return; }
 
     const wasSelected = this.selected === sq;
     if (!wasSelected) this.select(sq);
@@ -332,11 +424,20 @@ export class Board {
     if (this.pending) { this.pending.hidden?.classList.remove('gone'); this.pending = undefined; this.picker.hidden = true; }
     this.selected = undefined;
     this.dests = [];
+    this.early = false;
     if (this.marks.length) { this.marks = []; this.drawMarks(); }
   }
 
   private attempt(from: Square, to: Square, byHand = false): boolean {
     const dest = this.dests.find((d) => d.to === to);
+    if (this.premover()) {
+      if (dest) { this.addPremove(from, to, byHand); return true; }
+      // Tentou um lance impossível: a fila toda é cancelada.
+      const had = this.pre.length > 0;
+      this.deselect();
+      if (had) { this.hooks.illegal(); this.cancelPremoves(); }
+      return had;
+    }
     if (!dest) {
       if (this.check) { this.flashCheck(); this.hooks.illegal(); }
       if (!byHand) this.deselect();

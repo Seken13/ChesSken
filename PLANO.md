@@ -34,7 +34,9 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [x] Cinco posições das próprias partidas na meta do dia, dos erros mais caros
 
 ## 4. Jogar contra o computador
-Níveis de força, relógio, pré-lances. Avaliar a licença do motor (Stockfish é GPL).
+- [x] Pré-lances em fila (já valem nas aberturas e táticas)
+
+Níveis de força e relógio. Avaliar a licença do motor (Stockfish é GPL).
 
 ## 5. Análise das partidas (primeira versão pronta)
 - [x] Buscar partidas do chess.com ou importar PGN; base guardada no aparelho

@@ -24,10 +24,11 @@ const THEMES = [
   { id: 'grafite', name: 'Grafite', light: '#c9c7c3', dark: '#7a7772' },
   { id: 'coral', name: 'Coral', light: '#f6e6dc', dark: '#cf7a5f' },
 ];
-const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false, wide: false, evalbar: true, notation: 'simbolos' };
+const prefs = { theme: 'madeira', set: 'cburnett', sound: true, soundStyle: 'meu', checkBeep: true, checkRed: true, coords: true, dests: true, animate: true, autoflip: false, wide: false, evalbar: true, premove: true, notation: 'simbolos' };
 const SWITCHES: [keyof typeof prefs, string][] = [
   ['sound', 'Sons'], ['checkBeep', 'Bip no xeque'], ['checkRed', 'Rei em vermelho no xeque'], ['dests', 'Mostrar lances possíveis'], ['coords', 'Coordenadas'],
   ['animate', 'Animar as peças'], ['autoflip', 'Virar o tabuleiro a cada lance'],
+  ['premove', 'Pré-lances'],
   ['evalbar', 'Barra de avaliação nas aberturas e táticas'],
 ];
 
@@ -71,6 +72,7 @@ const board = new Board($('#board'), {
   dests: (sq) => game.dests(sq).map(toDest),
   move: (from, to, promotion) => { const s = section(); if (s) s.userMove(from, to, promotion); else playMove(from, to, promotion); },
   illegal: () => audio.play('illegal'),
+  premover: () => (prefs.premove ? (section() as { waiting?: Color } | undefined)?.waiting : undefined),
 });
 if (saved?.flipped) board.flip('b');
 const evalbar = createEvalBar($('#board'));
@@ -110,6 +112,7 @@ function go(ply: number) {
   const s = section();
   if (s && !s.canStep) return;
   const from = game.ply;
+  board.cancelPremoves();
   game.go(ply);
   if (game.ply === from) { if (ply > from) (s as { ahead?(): void } | undefined)?.ahead?.(); return; }
   const forward = game.ply === from + 1, back = game.ply === from - 1;
@@ -370,7 +373,16 @@ const host: Host = {
   fens: () => game.moves.slice(0, game.ply).map((x) => x.after),
   ply: () => game.ply,
   turn: () => game.turn,
-  show: (moves, ply = moves.length, start = DEFAULT_POSITION) => { game.load({ start, sans: moves, ply }); render(true); },
+  show: (moves, ply = moves.length, start = DEFAULT_POSITION) => { board.cancelPremoves(); game.load({ start, sans: moves, ply }); render(true); },
+  premove() {
+    const m = board.takePremove();
+    if (!m) return;
+    const d = game.dests(m.from).find((x) => x.to === m.to);
+    // Não vale nesta posição: cancela este e todos os seguintes.
+    if (!d || !prefs.premove) { board.cancelPremoves(); audio.play('illegal'); return; }
+    section()?.userMove(m.from, m.to, d.promotion ? 'q' : undefined);
+  },
+  unqueue: () => board.cancelPremoves(),
   step: (by) => go(game.ply + by),
   bar: {
     get on() { return prefs.evalbar; },
@@ -388,7 +400,7 @@ const host: Host = {
   text: (san, color) => notate({ san, color }),
   prose: (t) => (prefs.notation === 'ingles' ? t : t.replace(/\b[KQRN](?=[a-h]?[1-8]?x?[a-h][1-8])/g, (k) => LETTER[k])),
   snapshot: () => ({ ...game.save(), flipped: board.orientation === 'b' }),
-  restore: ({ flipped, ...s }) => { game.load(s); board.flip(flipped ? 'b' : 'w'); render(false); },
+  restore: ({ flipped, ...s }) => { board.cancelPremoves(); game.load(s); board.flip(flipped ? 'b' : 'w'); render(false); },
   store,
 };
 openings = createOpenings($('#openings'), host);

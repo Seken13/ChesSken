@@ -93,6 +93,7 @@ h1 { white-space: nowrap; margin: 0; font-size: 20px; font-weight: 800; letter-s
 .sq, .piece, .hover { position: absolute; left: 0; top: 0; width: 12.5%; height: 12.5%; }
 .last, .sel { background: rgb(255 246 60 / .5); }
 .mark { opacity: .75; }
+.pre { background: rgb(214 58 46 / .62); }
 .check { background: radial-gradient(circle, rgb(255 30 20 / .95) 0, rgb(230 20 10 / .8) 35%, rgb(200 0 0 / 0) 72%); }
 .no-check .check { display: none; }
 .dot::after { content: ''; position: absolute; inset: 33.5%; border-radius: 50%; background: rgb(0 0 0 / .16); }

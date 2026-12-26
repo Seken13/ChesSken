@@ -36,6 +36,7 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
   let data = empty(), kept: ReturnType<Host['snapshot']> | undefined, draw: () => void = () => {};
   let onMove: ((from: Square, to: Square, promotion?: Piece) => void) | undefined, primary: (() => void) | undefined;
   let onStep: (() => void) | undefined, onAhead: (() => void) | undefined;
+  let waiting: Color | undefined;
   let canStep = false, solved = false, current = '', side: Color = 'w', token = 0, list: Puzzle[] = [], byId = new Map<string, Puzzle>(), own = new Map<string, Mine>(), needs: Need[] = [], probe: Engine | undefined, clock = 0;
   const actions = new Map<string, (arg: string) => void>();
 
@@ -50,7 +51,7 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
   function screen(kind: 'list' | 'board', view: () => string, acts: Record<string, (arg: string) => void>) {
     token++;
     clearInterval(clock);
-    onMove = primary = onStep = onAhead = undefined; canStep = solved = false;
+    onMove = primary = onStep = onAhead = waiting = undefined; canStep = solved = false;
     root.classList.toggle('op-list', kind === 'list');
     root.classList.remove('op-steps');
     actions.clear();
@@ -249,10 +250,13 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
       host.bar.think(fen).then(([u]) => {
         if (my !== token) return;
         thinking = false;
+        const ready = !!waiting;
+        waiting = undefined;
         // Se a pessoa voltou ou jogou outro lance enquanto isso, não atropela.
         if (u && here() === fen && host.ply() === tip()) host.commit(u.slice(0, 2) as Square, u.slice(2, 4) as Square, u[4] as Piece | undefined);
         draw();
-      }, () => { if (my === token) { thinking = false; draw(); } });
+        if (ready) host.premove();
+      }, () => { if (my === token) { thinking = false; waiting = undefined; host.unqueue(); draw(); } });
     }
     const my = token, later = (f: () => void, ms: number) => setTimeout(() => { if (my === token) f(); }, ms);
     clock = window.setInterval(() => { const c = el.querySelector('#t-clock'); if (c && awaiting && !document.hidden) c.textContent = secs(time() / 1000); }, 500);
@@ -282,12 +286,15 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
     function reply() {
       host.play(sans[i++]);
       if (i >= sans.length) { end(); return; }
+      waiting = undefined;
       awaiting = canStep = true; since = performance.now();
       misses = 0;
       if (told) say = '<b>Sua vez</b>Ache o próximo lance ou avance para ver a solução.';
       draw();
+      host.premove();
     }
     function end() {
+      waiting = undefined; host.unqueue();
       awaiting = false; done = canStep = solved = true; marks = [];
       solution = host.moves();
       const t = Math.round(time() / 1000);
@@ -314,7 +321,7 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
         const reply = host.turn() === me;
         free = true;
         host.commit(from, to, promotion);
-        if (reply && !new Chess(here()).isGameOver()) { thinking = false; later(best, 250); }
+        if (reply && !new Chess(here()).isGameOver()) { thinking = false; waiting = me; later(best, 250); }
         draw();
         return;
       }
@@ -328,6 +335,7 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
         if (c.isCheckmate()) i = sans.length; else i++;
         if (i >= sans.length) { later(end, 150); return; }
         say = `<b>${failed ? 'Continue' : 'Isso'}</b>Tem mais.`; draw();
+        waiting = me;
         later(reply, 380);
         return;
       }
@@ -362,6 +370,7 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
         }, () => {});
       }
     };
+    waiting = me;
     later(reply, 550);
   }
 
@@ -389,6 +398,7 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
   return {
     get active() { return !!kept; },
     get canStep() { return canStep; },
+    get waiting() { return waiting; },
     userMove(from: Square, to: Square, promotion?: Code[1]) { if (onMove) onMove(from, to, promotion as Piece | undefined); else host.reject(from); },
     /** Problema resolvido: a barra de avaliação já não entrega nada. */
     get solved() { return solved; },
@@ -409,7 +419,7 @@ export function createTactics(el: HTMLElement, host: Host, app: { openings(): { 
       const g = kept;
       token++;
       clearInterval(clock);
-      kept = onMove = primary = onStep = onAhead = undefined; solved = false;
+      kept = onMove = primary = onStep = onAhead = waiting = undefined; solved = false;
       root.classList.remove('op', 'op-list', 'op-steps');
       el.hidden = true;
       el.replaceChildren();
