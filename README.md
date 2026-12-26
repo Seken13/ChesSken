@@ -49,3 +49,7 @@ O motor em `src/engine/` é o Stockfish.js 19 lite (GPL v3), sem modificações:
 ## Problemas táticos
 
 `src/data/puzzles.txt` vem da base aberta do Lichess (CC0), pela cópia em github.com/mcognetta/lichess-combined-puzzle-game-db. `node tools/preparar-taticas.cjs <arquivo.ndjson>` filtra os bem votados e confere cada solução. Os textos dos temas ficam em `src/data/themes.json`.
+
+## Linhas de abertura
+
+Em `src/data/courses.txt`, o que vem depois de ` | ` completa a linha até o 10º lance e foi gerado por `tools/estender-linhas.cjs` (motor mais comentários tirados da posição). O progresso e as frequências usam só a parte antes do ` | `. Depois de editar, rode `tools/conferir-aberturas.cjs` e `tools/frequencias.py`.

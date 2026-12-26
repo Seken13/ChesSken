@@ -36,7 +36,7 @@ def lines():
     for l in open(ROOT + 'courses.txt'):
         if l.startswith('##') or not l.strip(): continue
         if l.startswith('#'): c = [x.strip() for x in l[1:].split('|')]; continue
-        yield c[1] == 'w', re.sub(r'\{[^}]*\}', '', l.split(':', 1)[1]).split()
+        yield c[1] == 'w', re.sub(r'\{[^}]*\}', '', l.split(':', 1)[1].split(' | ')[0]).split()  # depois de " | " é só extensão
 
 def wanted():
     w = set()

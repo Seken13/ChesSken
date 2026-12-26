@@ -5,7 +5,7 @@ const courses = []; let c;
 for (const l of fs.readFileSync(path.join(__dirname, '../src/data/courses.txt'), 'utf8').split('\n')) {
   if (l.startsWith('##')) continue;
   if (l.startsWith('#')) { const [id, color, name] = l.slice(1).split('|').map((s) => s.trim()); courses.push(c = { id, color, name, lines: [] }); }
-  else if (l.trim()) { const i = l.indexOf(':'); c.lines.push({ name: l.slice(0, i), err: l.slice(i + 1).replace(/\{[^}]*\}/g, '').trim().split(/\s+/).findIndex((x) => /\?!?$/.test(x)), moves: l.slice(i + 1).replace(/\{[^}]*\}/g, '').replace(/[?!@]/g, '').trim().split(/\s+/) }); }
+  else if (l.trim()) { const i = l.indexOf(':'); c.lines.push({ name: l.slice(0, i), err: l.slice(i + 1).replace(/\{[^}]*\}/g, '').trim().split(/\s+/).filter((x) => x !== '|').findIndex((x) => /\?!?$/.test(x)), moves: l.slice(i + 1).replace(/\{[^}]*\}/g, '').replace(/[?!@|]/g, '').trim().split(/\s+/) }); }
 }
 let bad = 0; const jobs = new Map();
 for (const c of courses) { const book = new Map();

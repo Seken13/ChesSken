@@ -159,14 +159,16 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   s.dragOp = async (a, z, color) => { const r = await s.locator('#board').boundingBox(), xy = (q) => { let x = q.charCodeAt(0) - 97, y = 8 - q[1]; if (color === 'b') { x = 7 - x; y = 7 - y; } return [r.x + (x + .5) * r.width / 8, r.y + (y + .5) * r.height / 8]; };
     await s.mouse.move(...xy(a)); await s.mouse.down(); await s.mouse.move(...xy(z), { steps: 3 }); await s.mouse.up(); };
   await s.click('[data-op=preview][data-arg=e4]'); await s.shot('ab-repertorio'); await op('add').click(); assert.deepEqual((await data()).active, ['e4']);
-  const L1 = 'e4 e5 Nf3 d6 d4 exd4 Nxd4 Nf6 Nc3 Be7 Be2 O-O O-O'.split(' ');
+  // Linha inteira do repertório; o progresso fica na parte antiga, antes do "|".
+  const linha = (n) => { const l = require('fs').readFileSync(path.join(__dirname, '../src/data/courses.txt'), 'utf8').split('\n').find((x) => x.startsWith(n + ':')), f = (t) => t.replace(/\{[^}]*\}/g, '').replace(/[?!@|]/g, '').trim().split(/\s+/), b = l.slice(n.length + 1); return { all: f(b), key: f(b.split(' | ')[0]).join(' ') }; };
+  const L1 = linha('Contra a Philidor').all, K1 = linha('Contra a Philidor').key; assert(L1.length >= 19);
   await op('learn').click(); await s.waitForTimeout(500); assert.equal(await s.locator('.marks path').count(), 1); await s.shot('ab-aprender'); // seta do lance
   await playLine(L1, 'w', 0, async () => { await s.dragOp('d2', 'd4', 'w'); assert.equal((await fenOf()).length, 0); }); // lance errado volta
   assert.match(await s.textContent('.op-say'), /Linha vista/); assert.equal(Object.keys((await data()).progress).length, 0); assert.equal(Object.keys((await data()).seen).length, 1); // aprender não vale nota
   await op('skip').click(); await s.waitForTimeout(500); assert.equal(await s.locator('.marks path').count(), 0);
   await playLine(L1, 'w'); assert.match(await s.textContent('.op-say'), /Linha perfeita/); await s.shot('ab-perfeita');
   for (let k = 0; k < 90 && !(await s.locator('.op-today').count()); k++) { await op('quit').click(); await s.waitForTimeout(50); } assert.match(await s.textContent('.op-today'), /100%/); await s.shot('ab-resultado');
-  let k = 'w:' + L1.join(' '), d = await data(); const T = d.days[0]; assert.deepEqual(d.progress[k], { level: 1, due: T + 1, seen: 1, missed: 0, last: T });
+  let k = 'w:' + K1, d = await data(); const T = d.days[0]; assert.deepEqual(d.progress[k], { level: 1, due: T + 1, seen: 1, missed: 0, last: T });
   // No dia marcado a linha volta; errar zera o nível e repete no fim do treino.
   await s.evaluate(([k, T]) => { const d = JSON.parse(localStorage['chessken.aberturas']); d.progress[k] = { level: 3, due: T, seen: 4, missed: 0 }; localStorage['chessken.aberturas'] = JSON.stringify(d); }, [k, T]);
   await s.reload(); assert(await s.locator('.op-today').isVisible()); assert.match(await s.textContent('.op-today'), /1 linha para treinar/); await op('review').click();
@@ -194,15 +196,17 @@ const URL_ = 'file://' + path.join(__dirname, '../dist-single/ChesSken.html'), S
   // Erros do adversário: filtro, aviso ao aprender, segredo ao treinar de memória e o "e se ele jogar outra coisa?".
   await s.click('[data-op=preview][data-arg=siciliana]'); await op('add').click(); await s.shot('ab-siciliana'); await s.click('[data-op=only][data-arg=err]');
   await s.locator('.op-sec summary').first().click(); assert.equal(await s.locator('.op-sec[open] .op-row:not(:has(.op-err))').count(), 0); await s.shot('ab-erros');
-  const T1 = 'e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Bg5 Nxe4 Be3 e5'.split(' ');
+  const T1 = linha('Esquecer o peão de e4').all;
   await s.locator('.op-row', { hasText: 'Esquecer o peão' }).click(); await op('study').click(); await playLine(T1.slice(0, 8), 'b'); await s.waitForFunction(() => /Ele jogou/.test(document.querySelector('.op-say').textContent)); assert.match(await s.textContent('.op-say'), /Erro.*Ele jogou.*jogue.*Por que é erro.*Como aproveitar/s); await s.waitForTimeout(400); await s.shot('ab-errou');
-  await s.dragOp('f6', 'e4', 'b'); await s.waitForFunction(() => document.querySelectorAll('#moves [data-ply]').length === 11); await s.waitForTimeout(250); await s.dragOp('e7', 'e5', 'b'); await op('skip').click();
+  await s.dragOp('f6', 'e4', 'b'); await s.waitForFunction(() => document.querySelectorAll('#moves [data-ply]').length === 11); await s.waitForTimeout(250); await playLine(T1, 'b', 11); await op('skip').click();
   assert.match(await s.textContent('.op-head'), /Siciliana Clássica/); await playLine(T1.slice(0, 10), 'b'); assert.match(await s.textContent('.op-say'), /Erro aproveitado/); await playLine(T1, 'b', 11); assert.match(await s.textContent('.op-head'), /Esquecer/); await op('next').click(); await op('home').click(); await op('home').click();
   // Misturado: só as aprendidas, desde o primeiro lance.
-  await s.evaluate(([a, b, T]) => { const d = JSON.parse(localStorage['chessken.aberturas']); for (const m of [a, b]) d.progress['w:' + m] = { level: 3, due: T + 9, seen: 4, missed: 0, last: T - 5 }; localStorage['chessken.aberturas'] = JSON.stringify(d); }, [L1.join(' '), 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d3 d6 O-O O-O Re1 a6 Bb3 Ba7 h3 h6 Nbd2', T]); await s.reload();
+  await s.evaluate(([a, b, T]) => { const d = JSON.parse(localStorage['chessken.aberturas']); for (const m of [a, b]) d.progress['w:' + m] = { level: 3, due: T + 9, seen: 4, missed: 0, last: T - 5 }; localStorage['chessken.aberturas'] = JSON.stringify(d); }, [K1, linha('Giuoco Pianissimo').key, T]); await s.reload();
   await s.click('[data-op=rep][data-arg=e4]'); await s.click('[data-op=way][data-arg=train]'); await s.shot('ab-modos'); await op('all').click(); await s.waitForTimeout(300); assert.match(await s.textContent('.op-head small'), /1 de 3/); assert.equal((await fenOf()).length, 0); await op('quit').click(); await op('home').click();
   await s.click('[data-op=rep][data-arg=e4]'); await s.click('[data-op=only][data-arg=""]'); await s.locator('.op-sec summary').first().click(); await s.locator('.op-row', { hasText: 'Giuoco' }).click(); for (let i = 0; i < 5; i++) await s.keyboard.press('ArrowRight');
   assert((await s.locator('.op-alt button').count()) >= 5); await s.shot('ab-alternativas'); await s.locator('.op-alt .bad').first().click(); assert.match(await s.textContent('.op-say'), /Erro/); assert.equal((await s.locator('#moves .on, #moves [aria-current]').count()) > 0, true); await op('rep').click(); await op('home').click();
+  // Lista dos erros comuns de todas as aberturas e defesas.
+  await op('errs').click(); await s.shot('ab-lista'); assert((await s.locator('.op-sec').count()) >= 8); assert.match(await s.textContent('#openings'), /1.e4 completo.*Siciliana Clássica/s); await s.locator('.op-sec summary').first().click(); await s.shot('ab-lista2'); await s.locator('.op-sec[open] .op-row').first().click(); assert.match(await s.textContent('.op-say'), /Erro/); await op('rep').click(); assert.match(await s.textContent('.op-head'), /Erros comuns/); await op('train').click(); await s.waitForTimeout(200); assert.match(await s.textContent('.op-head small'), /1 de 10/); await op('quit').click(); assert.match(await s.textContent('.op-head'), /Erros comuns/); await op('home').click();
   // Biblioteca e linha própria, com aviso de conflito.
   await s.fill('#op-q', 'siciliana najdorf'); assert((await s.locator('[data-op=found]').count()) > 5); await s.shot('ab-busca'); await s.locator('[data-op=found]').first().click(); await s.locator('[data-op=go][data-arg=b]').click();
   assert.match(await s.textContent('.op-say'), /Atenção/); await op('save').click(); assert.equal((await data()).own[0].lines.length, 1); await op('home').click();

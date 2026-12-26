@@ -18,6 +18,8 @@ Peças, sons gravados, tabuleiro ampliado, modo foco, notação, histórico.
 - [x] Aprender com os erros comuns do adversário ligados: setas vermelhas dele, resposta em verde
 - [x] Barra de avaliação e saldo do erro; jogar mais lances depois da linha; teclas E, D, M e B
 - [x] Aprender (ver e entender, sem nota) separado de Treinar (de cabeça, dicas em três níveis, repetir na hora); treino de punir erros
+- [x] Erros comuns também no Treinar (ligados até desligar) e lista de erros de todas as aberturas e defesas
+- [x] Todas as linhas com 10 lances ou mais; 24 erros novos tirados de 50 mil partidas do nível
 - [ ] Escolher a defesa contra 1.d4: Grünfeld ou Gambito da Dama Recusado (as duas estão no app para experimentar)
 - [ ] Importar linhas de PGN com variações
 

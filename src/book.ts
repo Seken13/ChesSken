@@ -12,6 +12,8 @@ export interface Line {
   err?: number; mild?: boolean;
   /** Lance do adversário que dá nome à linha. */
   key?: number;
+  /** Lances da parte principal; os seguintes completam a linha até o 10º lance. */
+  base?: number;
 }
 export interface Course { id: string; color: Color; name: string; about: string; lines: Line[] }
 
@@ -51,6 +53,7 @@ export function parseLine(name: string, text: string): Line {
   const moves: string[] = [], notes: Record<number, string> = {}, line: Line = { name, moves, notes };
   for (const [, note, san] of text.matchAll(/\{([^}]*)\}|(\S+)/g)) {
     if (!san) { notes[moves.length - 1] = note; continue; }
+    if (san === '|') { line.base = moves.length; continue; }
     if (san.endsWith('?') || san.endsWith('?!')) { line.err = line.key = moves.length; line.mild = san.endsWith('!'); }
     if (san.endsWith('@')) line.key = moves.length;
     moves.push(san.replace(/[?!@]/g, ''));
@@ -59,11 +62,13 @@ export function parseLine(name: string, text: string): Line {
 }
 
 const FREQ = freqs as Record<string, number[]>;
+/** Nome fixo da linha: não muda quando ela é estendida, e o progresso continua valendo. */
+export const lineKey = (l: Line) => (l.base ? l.moves.slice(0, l.base) : l.moves).join(' ');
 /** Chance (%) de a linha aparecer numa partida; serve para ensinar primeiro o que mais acontece. */
-export const reach = (l: Line) => FREQ[l.moves.join(' ')]?.[0] ?? 0;
+export const reach = (l: Line) => FREQ[lineKey(l)]?.[0] ?? 0;
 /** De cada 100 adversários do nível, quantos jogam o lance `ply` nesta posição. Indefinido sem dados suficientes. */
 export function share(l: Line, ply: number): number | undefined {
-  const v = FREQ[l.moves.join(' ')]?.[1 + (ply >> 1)];
+  const v = FREQ[lineKey(l)]?.[1 + (ply >> 1)];
   return v === undefined || v < 0 ? undefined : v;
 }
 
