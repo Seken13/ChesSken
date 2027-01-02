@@ -377,7 +377,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
     function run() {
       const it = items[at], { rep } = it, main = it.line, mine = (i: number) => (i % 2 ? 'b' : 'w') === rep.color;
       // A linha em uso: a principal ou o desvio de um erro do adversário.
-      let line = main, moves = main.moves, branch = -1, reach = 0, paused = false, hintOn = false;
+      let line = main, moves = main.moves, branch = -1, reach = 0, paused = false, hintOn = false, replies = false;
       // A partir daqui os lances são do motor, não da linha.
       let base = Infinity, over = false;
       const seen = new Set<string>();
@@ -421,8 +421,8 @@ export function createOpenings(el: HTMLElement, host: Host) {
           <div class="op-line"><div class="op-bar"><i style="width:${(ply / moves.length) * 100}%"></i></div>${trapped ? `<button class="op-trap" data-op="trap" aria-pressed="${on()}">Erros<span class="op-long"> comuns</span> dele: ${on() ? 'ligado' : 'desligado'}</button>` : `<small>${it.mode === 'learn' ? 'Sem erros comuns nesta linha' : 'Treino'}</small>`}</div>
           <p class="op-say" role="status">${fork ? asking(fork) : hintOn ? '<b>Erros ligados</b>Volte com ← para ver os dos lances anteriores, ou siga em frente.' : peek && ply < tip() ? `<b>${ply ? sans(moves.slice(0, ply), ply - 1) : 'Início da linha'}</b>${ply ? words(line.notes?.[ply - 1] ?? '') : ''} ${mine(ply) ? 'Se quiser, jogue daqui de novo.' : ''}` : say || `<b>${title}</b>${esc(rep.name)}`}${it.mode === 'learn' || done || ply > (line.err ?? 0) + 1 ? swing(line, rep.color) : ''}</p>
           ${done && !peek && !over ? `<div class="op-alt"><button data-op="more">Jogar mais<span class="op-long"> alguns lances</span></button></div>` : ''}
-          ${fork ? `<div class="op-alt">${fork.map((f, k) => `<button data-op="pick" data-arg="${k}" class="${f.err ? 'bad' : ''}">${sans([...main.moves.slice(0, ply), f.san], ply).trim()}${f.err ? (f.err.mild ? '?!' : '?') : ''}${seen.has(f.san) ? ' ✓' : ''}</button>`).join('')}</div>` : ''}
-          <div class="op-two">${icon('prev', 'Lance anterior', 'M15 5l-7 7 7 7')}${icon('fwd', 'Próximo lance', 'M9 5l7 7-7 7')}${done && slips && it.mode === 'quiz' && branch < 0 ? '' : icon('redo', done ? 'Repetir' : 'Recomeçar', 'M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4')}${branch >= 0 ? btn('main', 'Voltar à linha', done ? 'primary' : 'secondary') : done && it.mode === 'learn' ? btn('skip', 'Treinar') + btn('next', at + 1 < items.length ? 'Próxima linha' : 'Concluir', 'primary') : done && slips ? btn('next', at + 1 < items.length ? 'Seguir' : 'Resultado') + btn('redo', 'Repetir', 'primary') : done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Treinar') : btn('hint', ['Dica', 'Outra dica', 'Mostrar'][helped] ?? 'Mostrar')}</div>`;
+          ${fork ? `<div class="op-alt">${fork.map((f, k) => `<button data-op="pick" data-arg="${k}" class="${f.err ? 'bad' : ''}">${sans([...main.moves.slice(0, ply), f.san], ply).trim()}${f.err ? (f.err.mild ? '?!' : '?') : ''}${seen.has(f.san) ? ' ✓' : ''}${replies && (f.err ?? main).moves[ply + 1] ? ` → <u>${sans((f.err ?? main).moves.slice(0, ply + 2), ply + 1).trim()}</u>` : ''}</button>`).join('')}</div>` : ''}
+          <div class="op-two">${icon('prev', 'Lance anterior', 'M15 5l-7 7 7 7')}${icon('fwd', 'Próximo lance', 'M9 5l7 7-7 7')}${done && slips && it.mode === 'quiz' && branch < 0 ? '' : icon('redo', done ? 'Repetir' : 'Recomeçar', 'M5 12a7 7 0 1 0 2.5-5.4M5 4v4h4')}${fork ? btn('hint', 'Dica') : ''}${branch >= 0 ? (!done && !fork && it.mode === 'quiz' ? btn('hint', 'Dica') + btn('main', 'Voltar') : btn('main', 'Voltar à linha', done ? 'primary' : 'secondary')) : done && it.mode === 'learn' ? btn('skip', 'Treinar') + btn('next', at + 1 < items.length ? 'Próxima linha' : 'Concluir', 'primary') : done && slips ? btn('next', at + 1 < items.length ? 'Seguir' : 'Resultado') + btn('redo', 'Repetir', 'primary') : done ? btn('next', at + 1 < items.length ? 'Continuar' : 'Ver resultado', 'primary') : it.mode === 'learn' ? btn('skip', 'Treinar') : fork ? '' : btn('hint', ['Dica', 'Outra dica', 'Mostrar'][helped] ?? 'Mostrar')}</div>`;
       }, {
         quit: () => (lines ? summary() : leaveSession()),
         prev: () => host.step(-1), fwd: () => host.step(1),
@@ -440,11 +440,22 @@ export function createOpenings(el: HTMLElement, host: Host) {
         redo: () => { if (branch >= 0) { const l = line, p = branch; host.show(l.moves.slice(0, p)); enter(l, p); return; } items[at] = { ...it, whole: true, errs: it.graded ? 0 : errors }; run(); },
         skip: () => { items[at] = { rep, line: main, mode: 'quiz', whole: true }; run(); },
         hint: () => {
+          // Na vez dele: qual é a minha resposta a cada lance que ele pode fazer.
+          if (options()) { replies = true; draw(); return; }
           if (awaiting && host.ply() < tip()) host.step(tip() - host.ply());
           const m = host.resolve(moves[host.ply()]);
           if (!awaiting || !m) return;
           if (!errors && !it.graded) errors = 1;
           slips = slips || 1;
+          // Na linha de um erro, a dica já mostra o melhor lance e o porquê.
+          if (branch >= 0 && host.ply() < base) {
+            const k = host.ply();
+            mark([{ from: m.from, to: m.to, color: GREEN }]);
+            helped = 2;
+            say = `<b>Seu melhor lance: ${sans(moves.slice(0, k + 1), k)}</b>${words(line.notes?.[k] ?? '')}`;
+            draw();
+            return;
+          }
           // Três dicas: a ideia em palavras, a peça e, por fim, o lance.
           const idea = host.ply() < base ? line.notes?.[host.ply()] : undefined;
           if (!helped) { if (idea) say = `<b>A ideia</b>${words(idea)}`; helped = idea ? 1 : 2; if (!idea) mark([{ from: m.from, to: m.from, color: AMBER }]); }
@@ -457,7 +468,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
       const my = token;
       const later = (f: () => void, ms: number) => setTimeout(() => { if (my === token) f(); }, ms);
       onStep = () => {
-        peek = host.ply() < tip(); hintOn = false;
+        peek = host.ply() < tip(); hintOn = replies = false;
         const o = options();
         if (o) { host.mark(arrows(o)); return; }
         // Parado na vez dele e os erros foram desligados: a linha segue sozinha.
@@ -496,7 +507,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
         if (p < tip()) { host.step(1); return; }
         const m = host.resolve(f.san);
         if (!m) return;
-        paused = peek = canStep = false; marks = [];
+        paused = peek = canStep = replies = false; marks = [];
         host.commit(m.from, m.to, m.promotion as Kind | undefined);
         draw();
         step();
@@ -507,7 +518,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
         if (!m) return;
         branch = p; line = l; moves = l.moves; seen.add(l.moves[p]);
         errors = slips = 0;
-        base = Infinity; over = hintOn = paused = peek = awaiting = done = canStep = false; primary = undefined; marks = [];
+        base = Infinity; over = hintOn = replies = paused = peek = awaiting = done = canStep = false; primary = undefined; marks = [];
         host.commit(m.from, m.to, m.promotion as Kind | undefined);
         draw();
         step();
@@ -613,7 +624,7 @@ export function createOpenings(el: HTMLElement, host: Host) {
       /** Lance certo, no fim da linha ou voltando de um lance anterior. */
       function good(from: Square, to: Square, promotion?: Kind) {
         const i = host.ply();
-        awaiting = done = peek = canStep = paused = hintOn = false;
+        awaiting = done = peek = canStep = paused = hintOn = replies = false;
         primary = undefined; marks = [];
         if (it.mode === 'quiz' && i < base && !counted.has(i)) { counted.add(i); times.push({ ms: performance.now() - since, label: `${Math.floor(i / 2) + 1}${i % 2 ? '…' : '.'} ${host.text(moves[i], rep.color)}` }); if (!misses && !helped) right++; }
         host.commit(from, to, promotion);

@@ -420,3 +420,6 @@ details p { margin: 4px 0 0; }
 #pl-range { width: 100%; height: 32px; accent-color: var(--go); margin: 4px 0 0; } #play .op-today .primary, #play .op-today .secondary { width: 100%; margin-top: 14px; } #play .op-filter button { font-size: 14px; padding: 0 2px; }
 #play h3 { margin: 18px 0 6px; } #play h3 + .op-filter { margin-top: 0; } #play .op-two .icon { flex: none; width: 42px; height: 48px; background: var(--raise); border-radius: 9px; }
 @media (min-width: 880px) { #tabs { gap: 0; } #tabs button { flex: 1 1 auto; padding: 0 5px; font-size: 14px; } }
+#openings .op-alt u { text-decoration: none; color: #a9cf7c; }
+/* No celular, com as respostas à mostra, elas tomam o lugar do título. */
+@media (max-width: 879px) { .op #openings .op-say:has(+ .op-alt u) { display: none; } #openings .op-alt:has(u) { flex: 1; min-height: 0; align-content: flex-start; overflow-y: auto; gap: 5px; margin: 4px 0 8px !important; } #openings .op-alt:has(u) button { height: 34px; padding: 0 9px; } }
